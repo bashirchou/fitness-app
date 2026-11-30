@@ -13,5 +13,16 @@ services:
     environment:
       DATABASE_URL: postgres://fitness:fitness@db:5432/fitness
     depends_on: [db]
+  mobile:
+    build: ./mobile
+    working_dir: /app
+    command: npm run web -- --host lan --port 19006 --non-interactive
+    ports: ["19006:19006"]
+    environment:
+      EXPO_NO_TELEMETRY: "1"
+    volumes:
+      - ./mobile:/app
+      - /app/node_modules
+    depends_on: [backend]
 volumes:
   pgdata:

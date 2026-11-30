@@ -14,7 +14,13 @@ docker-compose.yml   Local backend + PostgreSQL
 cd backend && npm install && npm start   # http://localhost:8080/health
 npm test
 ```
-Or run everything with `docker compose up --build`.
+Run backend + database + frontend together:
+```
+docker compose up --build
+```
+Services:
+- Backend API: http://localhost:8080/health
+- Mobile frontend (Expo web): http://localhost:19006
 
 ## Mobile
 ```
