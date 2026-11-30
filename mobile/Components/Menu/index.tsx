@@ -1,26 +1,23 @@
-import { Pressable, Text, View } from "react-native";
-import { styles } from "./styles";
+import { StyleSheet } from "react-native";
+import { Button, Screen } from "../ui";
+
+const ITEMS = ["Logs", "Calendar", "Explore", "Profile", "Messages"];
 
 export default function Menu({ navigation }: any) {
   return (
-    <View style={styles.content}>
-      <Text style={styles.title}>Fitness App</Text>
-
-      <View style={styles.menuContainer}>
-        <Pressable
+    <Screen title="Fitness App">
+      {ITEMS.map((name) => (
+        <Button
+          key={name}
+          label={name}
           style={styles.button}
-          onPress={() => navigation.navigate("Logs")}
-        >
-          <Text style={styles.buttonText}>Logs</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.button}
-          onPress={() => navigation.navigate("Profile")}
-        >
-          <Text style={styles.buttonText}>Profile</Text>
-        </Pressable>
-      </View>
-    </View>
+          onPress={() => navigation.navigate(name)}
+        />
+      ))}
+    </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  button: { marginBottom: 12 },
+});

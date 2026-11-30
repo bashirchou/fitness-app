@@ -1,0 +1,35 @@
+# figma_models: the design
+
+The pictures the app is built from, plus the written spec. Start with `SPECS.md`.
+
+## Files
+
+### `SPECS.md`
+The written specification: colours and fonts, how screens connect, what each screen contains and does,
+the data shapes, the rule that everything shown comes from the database (with a mock-data option), the
+database tables and API, and one task per screen.
+
+### `figma_url.md`
+A link to the original Figma design file.
+
+## Original designs (provided)
+| File | Screen |
+|---|---|
+| `login.png` | Login |
+| `image.png` | Sign up |
+| `logs.png` | Logs: list of dates with `open` buttons, calendar and arrows at the bottom |
+| `bench_logs.png` | Bench Press Logs: cards with date, EDIT and sets |
+| `profile.png` | Another user's profile: Follow, Message, info rows, PR cards |
+
+## Proposed designs (generated to match the style)
+These are drawn by a script in the same colours and font, so treat them as sketches, not final art.
+| File | Screen |
+|---|---|
+| `logs_filter.png` | Logs with the BENCH filter chip selected and `+ new` |
+| `add_log.png` | Add (and edit) a log |
+| `calendar.png` | Month calendar with logged days in red |
+| `messages.png` | Inbox |
+| `chat.png` | One conversation |
+| `explore.png` | Feed of other lifters' logs (with a USERS tab) |
+| `settings.png` | Database or mock data switch |
+| `profile_own.png` | Your own profile (Messages, Settings, add log) |

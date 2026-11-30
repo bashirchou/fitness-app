@@ -1,0 +1,80 @@
+const { pool } = require('./db');
+const { seedDemoData } = require('./seed');
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS users (
+  id SERIAL PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  username TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  avatar_url TEXT,
+  sport TEXT NOT NULL DEFAULT 'Weightlifting',
+  bio_tag TEXT NOT NULL DEFAULT 'Tracking workouts',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS exercises (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE
+);
+CREATE TABLE IF NOT EXISTS workouts (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  performed_on DATE NOT NULL,
+  UNIQUE (user_id, performed_on)
+);
+CREATE TABLE IF NOT EXISTS workout_exercises (
+  id SERIAL PRIMARY KEY,
+  workout_id INT NOT NULL REFERENCES workouts(id) ON DELETE CASCADE,
+  exercise_id INT NOT NULL REFERENCES exercises(id),
+  notes TEXT
+);
+CREATE TABLE IF NOT EXISTS workout_sets (
+  id SERIAL PRIMARY KEY,
+  workout_exercise_id INT NOT NULL REFERENCES workout_exercises(id) ON DELETE CASCADE,
+  set_number INT NOT NULL,
+  weight DOUBLE PRECISION NOT NULL,
+  reps INT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS follows (
+  follower_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  followee_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  PRIMARY KEY (follower_id, followee_id)
+);
+CREATE TABLE IF NOT EXISTS messages (
+  id SERIAL PRIMARY KEY,
+  sender_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  recipient_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  body TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  read_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_workout_exercises_workout ON workout_exercises (workout_id);
+CREATE INDEX IF NOT EXISTS idx_workout_sets_we ON workout_sets (workout_exercise_id);
+CREATE INDEX IF NOT EXISTS idx_messages_pair ON messages (sender_id, recipient_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_messages_recipient ON messages (recipient_id, sender_id, created_at);
+`;
+
+const EXERCISES = ['Bench Press', 'Squat', 'Deadlift', 'Overhead Press', 'Barbell Row'];
+
+async function initOnce() {
+  await pool.query(SCHEMA);
+  for (const name of EXERCISES) {
+    await pool.query('INSERT INTO exercises (name) VALUES ($1) ON CONFLICT (name) DO NOTHING', [name]);
+  }
+  if (process.env.SEED_DEMO === 'true') await seedDemoData();
+}
+
+// The database container may still be starting when the API boots, so retry.
+async function init(attempts = 20, delayMs = 1500) {
+  for (let i = 1; ; i++) {
+    try {
+      return await initOnce();
+    } catch (err) {
+      if (i >= attempts) throw err;
+      console.log(`Database not ready (${err.code || err.message}), retrying ${i}/${attempts}`);
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+}
+
+module.exports = { init, EXERCISES };

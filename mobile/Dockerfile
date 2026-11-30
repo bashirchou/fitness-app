@@ -9,4 +9,4 @@ COPY . .
 
 EXPOSE 19006
 
-CMD ["npm", "run", "web", "--", "--host", "lan", "--port", "19006", "--non-interactive"]
+CMD ["npm", "run", "web", "--", "--host", "lan", "--port", "19006"]
