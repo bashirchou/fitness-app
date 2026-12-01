@@ -6,6 +6,9 @@ import { Api, Conversation, LOG_PAGE_SIZE, LogEntry, Paged, Profile, Session, Us
 const ME = '1';
 const FEED_PAGE_SIZE = 10;
 
+const MOCK_SPORTS = ['Weightlifting', 'Powerlifting', 'Bodybuilding', 'CrossFit', 'Running', 'Cycling', 'Swimming', 'Yoga', 'Other'];
+
+// Editable while the app runs (a changed username, sport, about text or photo), lost on reload.
 const USERS = [
   { id: '1', username: 'Labib', joinDateIso: '1998-11-11' },
   { id: '2', username: 'Jake', joinDateIso: '2024-03-01' },
@@ -13,7 +16,7 @@ const USERS = [
   { id: '4', username: 'Sam', joinDateIso: '2024-03-01' },
   { id: '5', username: 'Dre', joinDateIso: '2024-03-01' },
   { id: '6', username: 'Chloe', joinDateIso: '2024-03-01' },
-];
+].map((u) => ({ ...u, sport: 'Weightlifting', bioTag: 'Tracking workouts', avatarUri: null as string | null }));
 
 const nov = (day: number) => `2026-11-${String(day).padStart(2, '0')}`;
 
@@ -99,12 +102,16 @@ export function createMockApi(): Api {
 
   const session = (email: string): Session => ({ token: 'mock-token', user: { id: ME, email: email || 'labib@example.com', username: 'Labib' } });
 
-  const summary = (id: string): UserSummary => ({ userId: id, username: nameOf(id), avatarUri: null, sport: 'Weightlifting' });
+  const summary = (id: string): UserSummary => {
+    const user = USERS.find((u) => u.id === id);
+    return { userId: id, username: nameOf(id), avatarUri: user?.avatarUri ?? null, sport: user?.sport ?? 'Weightlifting' };
+  };
 
-  return {
+  const api: Api = {
     health: async () => true,
     login: async (email) => session(email),
     signup: async (email) => session(email),
+    googleLogin: async () => session(''),
     getExercises: async () => ['Bench Press', 'Squat', 'Deadlift', 'Overhead Press', 'Barbell Row'],
 
     getLogDates: async ({ userId, exercise, page }) => {
@@ -165,7 +172,7 @@ export function createMockApi(): Api {
         logs.filter((l) => l.userId === id && l.exerciseName === exercise).reduce((max, l) => Math.max(max, ...l.sets.map((s) => s.weight)), 0);
       const profile: Profile = {
         ...summary(id),
-        bioTag: 'Tracking workouts',
+        bioTag: user.bioTag,
         joinDateIso: user.joinDateIso,
         prs: { bench: best('Bench Press'), squat: best('Squat'), deadlift: best('Deadlift') },
         followersCount: id === ME ? 0 : 3 + (following.has(id) ? 1 : 0),
@@ -174,6 +181,43 @@ export function createMockApi(): Api {
         isMe: id === ME,
       };
       return profile;
+    },
+
+    getSports: async () => [...MOCK_SPORTS],
+
+    // Same rules as the backend, so the screens behave the same in both modes.
+    updateProfile: async (patch) => {
+      const me = USERS.find((u) => u.id === ME);
+      if (!me) throw new Error('user not found');
+      if (patch.username !== undefined) {
+        if (!/^[A-Za-z0-9_]{2,24}$/.test(patch.username)) throw new Error('username must be 2-24 letters, numbers or underscores');
+        if (USERS.some((u) => u.id !== ME && u.username === patch.username)) throw new Error('username already taken');
+      }
+      if (patch.sport !== undefined && !MOCK_SPORTS.includes(patch.sport)) throw new Error('unknown sport');
+      const about = patch.bioTag === undefined ? undefined : patch.bioTag.trim();
+      if (about !== undefined && (!about || about.length > 60)) throw new Error('about must be 1-60 characters');
+      if (patch.username === undefined && patch.sport === undefined && about === undefined) throw new Error('nothing to update');
+
+      if (patch.username !== undefined) {
+        me.username = patch.username;
+        logs.filter((l) => l.userId === ME).forEach((l) => (l.username = me.username));
+      }
+      if (patch.sport !== undefined) me.sport = patch.sport;
+      if (about !== undefined) me.bioTag = about;
+      return api.getProfile();
+    },
+
+    // No upload in mock mode: the chosen picture is just remembered for this session.
+    setAvatar: async (uri) => {
+      const me = USERS.find((u) => u.id === ME);
+      if (me) me.avatarUri = uri;
+      return api.getProfile();
+    },
+
+    removeAvatar: async () => {
+      const me = USERS.find((u) => u.id === ME);
+      if (me) me.avatarUri = null;
+      return api.getProfile();
     },
 
     toggleFollow: async (userId) => {
@@ -194,7 +238,7 @@ export function createMockApi(): Api {
         result.push({
           userId: other,
           username: nameOf(other),
-          avatarUri: null,
+          avatarUri: summary(other).avatarUri,
           lastMessage: last.body,
           lastAtIso: last.createdAtIso,
           unread: list.filter((m) => m.to === ME && !m.read).length,
@@ -217,4 +261,5 @@ export function createMockApi(): Api {
       return { id: m.id, fromMe: true, body: m.body, createdAtIso: m.createdAtIso };
     },
   };
+  return api;
 }

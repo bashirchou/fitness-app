@@ -28,7 +28,7 @@ Every code folder has its own README that explains each file in plain English:
 
 The files in the project root:
 - `docker-compose.yml` starts three containers with one command: `db` (PostgreSQL with its data kept in
-  the `pgdata` volume), `backend` (the API on port 8080) and `mobile` (the Expo web app on port 19006).
+  the `pgdata` volume), `backend` (the API on port 8080; uploaded profile pictures are kept in the `uploads` volume) and `mobile` (the Expo web app on port 19006).
 - `.github/workflows/ci.yml` is the checklist GitHub runs on every push: install, run the tests against a
   throwaway Postgres, and build the backend Docker image.
 - `.gitignore` lists what git must never commit: `node_modules/` (downloaded libraries), `.env` (secrets),
@@ -83,6 +83,30 @@ Every value in the UI comes from the database through the API by default. To sho
 instead (no backend needed), choose MOCK DATA in Settings, or use the "data source" link on the
 Login screen. `EXPO_PUBLIC_DATA_SOURCE=mock` (or `db`) sets the starting mode and
 `EXPO_PUBLIC_API_URL` sets the API address. Details are in `figma_models/SPECS.md` section 12.
+
+## Continue with Google (currently switched off)
+**Status: the button is commented out in the app.** Login and Sign Up show only the email and password
+form. The code is all still there and can be switched back on:
+- In `mobile/Components/Auth/index.tsx`, uncomment the 4 marked places (the `GoogleButton` import,
+  `loginWithGoogle`, the `onGoogleToken` function and the button block).
+- The backend part (`POST /auth/google`, `backend/src/google.js`, the `google_sub` column) was left on. It does
+  nothing unless the app calls it, and it answers "not configured" without a `GOOGLE_CLIENT_ID`.
+- `mobile/Components/Auth/GoogleButton.tsx` and the `login_google*.png` designs are unchanged.
+
+When switched on, Login and Sign Up have an extra "Continue with Google" button next to the normal form.
+It works in mock mode out of the box. For real Google accounts you need a free Google client id:
+1. In Google Cloud Console create a project, set up the OAuth consent screen, then Credentials, Create
+   credentials, OAuth client ID, type **Web application**.
+2. Add `http://localhost:19006` under both Authorized JavaScript origins and Authorized redirect URIs.
+3. Copy the client id (it ends in `.apps.googleusercontent.com`) and start the stack with it:
+   ```
+   GOOGLE_CLIENT_ID=your-id.apps.googleusercontent.com docker compose up -d --build
+   ```
+   Compose gives the same id to the backend (to check tokens) and the web app (to start sign-in).
+
+Without a client id everything else keeps working and the button says "Google sign-in is not set up yet".
+A Google email that already belongs to a password account is refused, not merged (see SPECS 4.14). For
+real phones you also create iOS/Android client ids; see [mobile/README.md](mobile/README.md).
 
 ## Mobile
 ```

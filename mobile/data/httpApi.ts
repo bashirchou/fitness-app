@@ -11,17 +11,18 @@ function query(params: Record<string, string | number | undefined>): string {
 
 // HTTP implementation of Api: every value comes from the backend/database.
 export function createHttpApi(getBaseUrl: () => string, getToken: () => string | null): Api {
-  async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  // `imageBlob` is for the profile photo upload: it is sent as the raw request body instead of JSON.
+  async function request<T>(method: string, path: string, body?: unknown, imageBlob?: Blob): Promise<T> {
     const token = getToken();
     let res: Response;
     try {
       res = await fetch(getBaseUrl() + path, {
         method,
         headers: {
-          'Content-Type': 'application/json',
+          'Content-Type': imageBlob ? 'image/jpeg' : 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: imageBlob ?? (body === undefined ? undefined : JSON.stringify(body)),
       });
     } catch {
       throw new Error('Cannot reach the server');
@@ -45,6 +46,7 @@ export function createHttpApi(getBaseUrl: () => string, getToken: () => string |
     },
     login: (email, password) => post<Session>('/auth/login', { email, password }),
     signup: (email, password) => post<Session>('/auth/signup', { email, password }),
+    googleLogin: (idToken) => post<Session>('/auth/google', { idToken }),
     getExercises: () => get('/exercises'),
     getLogDates: ({ userId, exercise, page }) => get(`/logs/dates${query({ userId, exercise, page })}`),
     getLogs: (q) => get(`/logs${query(q)}`),
@@ -53,6 +55,11 @@ export function createHttpApi(getBaseUrl: () => string, getToken: () => string |
     getFeed: (page) => get(`/feed${query({ page })}`),
     searchUsers: (q) => get(`/users${query({ q })}`),
     getProfile: (userId) => get(`/users/${userId ?? 'me'}`),
+    getSports: () => get('/sports'),
+    updateProfile: (patch) => request('PATCH', '/users/me', patch),
+    // The photo is always a JPEG made by the app (see photo.ts), so it is sent as image/jpeg.
+    setAvatar: async (imageUri) => request('PUT', '/users/me/avatar', undefined, await (await fetch(imageUri)).blob()),
+    removeAvatar: () => request('DELETE', '/users/me/avatar'),
     toggleFollow: (userId) => post(`/users/${userId}/follow`),
     getConversations: () => get('/conversations'),
     getMessages: (userId) => get(`/messages/${userId}`),

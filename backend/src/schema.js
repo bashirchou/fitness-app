@@ -52,6 +52,11 @@ CREATE INDEX IF NOT EXISTS idx_workout_exercises_workout ON workout_exercises (w
 CREATE INDEX IF NOT EXISTS idx_workout_sets_we ON workout_sets (workout_exercise_id);
 CREATE INDEX IF NOT EXISTS idx_messages_pair ON messages (sender_id, recipient_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_messages_recipient ON messages (recipient_id, sender_id, created_at);
+
+-- Google sign-in. Written as upgrades so a database created before this feature picks them up too.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub TEXT;
+ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub_key ON users (google_sub);
 `;
 
 const EXERCISES = ['Bench Press', 'Squat', 'Deadlift', 'Overhead Press', 'Barbell Row'];

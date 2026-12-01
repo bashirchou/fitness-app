@@ -16,6 +16,18 @@ send JSON back.
     which emails have accounts. Unknown emails also still run one password check so the response time
     does not give it away either.
 
+- **`POST /auth/google`** with `{ idToken }` ("Continue with Google")
+  1. `google.js` verifies the token with Google.
+  2. If that Google person has signed in before (matched on Google's permanent id, not the email), they are
+     logged in: `200` and `{ token, user }`.
+  3. Otherwise a user is created (`201`): email from Google, username from their Google name (letters,
+     numbers, underscores, up to 20, with 3 random digits added if taken), profile photo from Google, no password.
+  4. If a **password** account already has that email it answers `409 this email already has a password
+     account` and changes nothing. Accounts are never merged automatically: password sign-ups are not
+     email-verified, so merging would let someone pre-register another person's email and keep access.
+  5. No `idToken` is `400`, a bad or unverified token is `401`, no `GOOGLE_CLIENT_ID` is `503`.
+  - Google-only accounts have no password, so email and password login for them always fails with the same `401`.
+
 ## `logs.js`
 - **`GET /exercises`**: the exercise names.
 - **`GET /logs`**: logs, newest first. Optional `userId` (a number or `me`), `exercise`, `date`, `from`, `to`.
@@ -34,6 +46,17 @@ send JSON back.
 - **`GET /users/:id`** (or `/users/me`): a profile with sport, join date, follower counts, whether you follow
   them, `isMe`, and PRs. A PR is the heaviest set ever logged for bench, squat and deadlift.
 - **`POST /users/:id/follow`**: toggles follow. Returns `{ isFollowing }`. You cannot follow yourself.
+- **`GET /sports`**: the sports you can pick (Weightlifting, Powerlifting, Bodybuilding, CrossFit, Running,
+  Cycling, Swimming, Yoga, Other).
+- **`PATCH /users/me`** with any of `{ username, sport, bioTag }`: edits your own profile text. Only the fields
+  you send change. Username must be 2 to 24 letters, numbers or underscores (`409` if taken), the sport must be
+  on the list, "about" is 1 to 60 characters. Returns the updated profile.
+- **`PUT /users/me/avatar`**: upload your picture. The request body is the raw image, not a form. `415` if it
+  is not really a JPEG, PNG or WebP (decided from the file's bytes), `413` over 2 MB. The old picture's file is
+  deleted. Returns the updated profile with the new picture address.
+- **`DELETE /users/me/avatar`**: removes your picture (and its file). Returns the updated profile.
+
+All the profile endpoints share one `loadProfile` function, so a profile always has the same shape.
 
 ## `messages.js`
 - **`GET /conversations`**: one row per person you have talked to, with the last message, when it was

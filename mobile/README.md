@@ -31,7 +31,8 @@ for PRs), the font name `Jersey10`, the maximum content width on a big screen (5
 Change a colour here and it changes everywhere.
 
 ### `app.json`
-Expo's settings: app name, slug, version, portrait orientation and the `expo-font` and `expo-asset` plugins.
+Expo's settings: app name, slug, version, portrait orientation, the `expo-font` and `expo-asset` plugins, and
+the `expo-image-picker` plugin, which holds the camera and photo-library permission messages phones show.
 
 ### `babel.config.js`
 Tells the build tool to use Expo's standard JavaScript settings. You normally never touch it.
@@ -42,8 +43,9 @@ number is expected) before you run the app. Check it with `npx tsc --noEmit`.
 
 ### `package.json`
 Scripts and libraries. `npm start` starts Expo, `npm run web` starts it as a website. Main libraries:
-`expo`, `react-native`, `react-native-web` (lets phone components run in a browser), and `@react-navigation/*`
-(moving between screens).
+`expo`, `react-native`, `react-native-web` (lets phone components run in a browser), `@react-navigation/*`
+(moving between screens) and `expo-auth-session`, `expo-web-browser`, `expo-crypto` (Google sign-in), and `expo-image-picker`,
+`expo-image-manipulator` (choosing and shrinking profile photos).
 
 ### `Dockerfile`
 Builds the web version: Node 22, `npm install`, copy the code, run `npm run web` on port 19006.
@@ -60,3 +62,8 @@ Nothing uses it. It is safe to delete.
 |---|---|
 | `EXPO_PUBLIC_DATA_SOURCE` | `db` (default) or `mock`: which data the app starts with |
 | `EXPO_PUBLIC_API_URL` | Backend address, default `http://localhost:8080` |
+| `EXPO_PUBLIC_GOOGLE_CLIENT_ID` | Google web client id for "Continue with Google" (compose passes `GOOGLE_CLIENT_ID`) |
+| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` | The same for real iOS and Android builds (needs a development build, not Expo Go) |
+
+These start with `EXPO_PUBLIC_` because Expo copies only such variables into the app. They are public
+values, so never put a secret in one.

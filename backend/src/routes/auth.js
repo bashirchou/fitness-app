@@ -2,6 +2,7 @@ const express = require('express');
 const { pool } = require('../db');
 const { hashPassword, verifyPassword, signToken } = require('../auth');
 const { HttpError, wrap } = require('../http');
+const { verifyGoogleToken } = require('../google');
 
 const router = express.Router();
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -55,9 +56,47 @@ router.post(
     if (typeof email !== 'string' || typeof password !== 'string') throw new HttpError(400, 'email and password required');
     const { rows } = await pool.query('SELECT id, email, username, password_hash FROM users WHERE email = $1', [email.trim().toLowerCase()]);
     // Unknown emails still pay for one hash check, so response time does not reveal which emails exist.
-    const passwordOk = await verifyPassword(password, rows[0] ? rows[0].password_hash : await getDummyHash());
+    // Google-only accounts have no password hash; they also get the dummy check so nothing differs in timing.
+    const passwordOk = await verifyPassword(password, (rows[0] && rows[0].password_hash) || (await getDummyHash()));
     if (!rows[0] || !passwordOk) throw new HttpError(401, 'invalid email or password');
     res.json({ token: signToken(rows[0].id), user: publicUser(rows[0]) });
+  }),
+);
+
+// "Continue with Google": the app sends the ID token Google gave it; we verify it, then log in or create the user.
+router.post(
+  '/google',
+  wrap(async (req, res) => {
+    const { idToken } = req.body || {};
+    if (typeof idToken !== 'string' || !idToken || idToken.length > 5000) throw new HttpError(400, 'idToken is required');
+    const google = await verifyGoogleToken(idToken);
+
+    const findByGoogle = () => pool.query('SELECT id, email, username FROM users WHERE google_sub = $1', [google.sub]);
+    const known = await findByGoogle();
+    if (known.rows[0]) return res.json({ token: signToken(known.rows[0].id), user: publicUser(known.rows[0]) });
+
+    const clean = (s) => s.replace(/[^A-Za-z0-9_]/g, '').slice(0, 20);
+    const base = clean(google.name || '') || clean(google.email.split('@')[0]) || 'lifter';
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const candidate = attempt === 0 ? base : `${base}${Math.floor(Math.random() * 900 + 100)}`;
+      try {
+        const { rows } = await pool.query(
+          'INSERT INTO users (email, username, google_sub, avatar_url) VALUES ($1, $2, $3, $4) RETURNING id, email, username',
+          [google.email, candidate, google.sub, google.picture],
+        );
+        return res.status(201).json({ token: signToken(rows[0].id), user: publicUser(rows[0]) });
+      } catch (err) {
+        if (err.code !== '23505') throw err;
+        // Two requests for the same Google user at once: the other one created the account, so use it.
+        const raced = await findByGoogle();
+        if (raced.rows[0]) return res.json({ token: signToken(raced.rows[0].id), user: publicUser(raced.rows[0]) });
+        // Never merge into an existing password account: its email was never verified, so merging
+        // would let someone pre-register another person's email and keep access after they sign in.
+        if (String(err.constraint).includes('email')) throw new HttpError(409, 'this email already has a password account');
+        // otherwise the username was taken: try another
+      }
+    }
+    throw new HttpError(409, 'could not pick a username');
   }),
 );
 

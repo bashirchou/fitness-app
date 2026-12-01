@@ -33,3 +33,9 @@ These are drawn by a script in the same colours and font, so treat them as sketc
 | `explore.png` | Feed of other lifters' logs (with a USERS tab) |
 | `settings.png` | Database or mock data switch |
 | `profile_own.png` | Your own profile (Messages, Settings, add log) |
+| `login_google.png` | Login with the added "Continue with Google" option |
+| `signup_google.png` | Sign up with the added "Continue with Google" option |
+| `login_google_error.png` | Google sign-in refused: the email already has a password account |
+| `profile_own_edit.png` | Own profile with a camera badge on the avatar and an Edit profile button |
+| `edit_profile.png` | Edit profile: change photo, username, sport, about |
+| `change_photo.png` | The Take photo / Choose from library / Remove photo sheet |

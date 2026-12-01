@@ -22,9 +22,16 @@ Login -> Menu -> Logs --------------> ExerciseLogs --EDIT--> AddLog
 Two tiny files that both render `Auth/`, with `kind="login"` or `kind="signup"`.
 
 ### `Auth/`
-The shared login and sign-up form: email, password, a link to switch between the two, and a link to Settings
-that shows the current data source. In database mode it checks the email looks real and the password is
-filled in (6 or more characters for sign-up). In mock mode it accepts anything. Success goes to `Menu`.
+The shared login and sign-up form: email, password, a link to switch between the two, an "or" divider with
+**Continue with Google**, and a link to Settings that shows the current data source. In database mode it
+checks the email looks real and the password is filled in (6 or more characters for sign-up). In mock mode it
+accepts anything. Success goes to `Menu`. The page scrolls on short screens.
+
+- `Auth/index.tsx` is the form.
+- `Auth/GoogleButton.tsx` is the white Google button. It has three behaviours: in mock mode it signs in as the
+  mock user; in database mode with no Google client id it shows "Google sign-in is not set up yet"; with a
+  client id it opens Google's sign-in, receives an ID token and hands it to the form, which sends it to the
+  backend. The app never sees a Google password. The G is a plain tile, not Google's official logo.
 
 ### `Menu/`
 The home screen: five buttons (Logs, Calendar, Explore, Profile, Messages).
@@ -57,9 +64,21 @@ A month grid starting on Sunday, with `<` `>` to change month.
 
 ### `Profile/`
 A lifter's page: avatar overlapping the banner, name, sport, join date and the three PR cards.
-- **Your own** profile shows `Messages`, `Settings` and `+ add log`.
+- **Your own** profile shows `Messages`, `Edit profile`, `Settings` and `+ add log`, and a camera badge on the
+  avatar (tapping the avatar opens `EditProfile` too).
 - **Someone else's** shows `Follow` / `Unfollow` and `Message`.
 - Tapping a PR card opens that person's logs for that lift.
+
+### `EditProfile/`
+Change how you appear. Reached from your own profile.
+- `index.tsx` is the screen: the avatar with a camera badge, a `change photo` link, **Username**, **Sport**
+  (a dropdown filled from the server's list) and **About** (60 characters at most), then `Save` and `cancel`.
+  The form is filled once when the profile arrives, so refreshing in the background never wipes what you typed.
+- **The photo changes immediately** when you pick or remove it, and shows "saving photo..." meanwhile. The text
+  fields are applied by `Save`, which sends only the fields you changed. A taken username is shown under the
+  username box.
+- `PhotoSheet.tsx` is the menu that slides up: `Take photo`, `Choose from library`, `Remove photo` (only when you
+  have one) and `cancel`. Tapping the dark area closes it.
 
 ### `Messages/`
 Your inbox: avatar, name, last message, how long ago, and a red badge with the unread count. A search box

@@ -3,7 +3,7 @@ import { useDataSource } from "../../data/DataSource";
 import { formatDate } from "../../data/format";
 import { useLoad } from "../../data/useLoad";
 import { colors } from "../../theme";
-import { Avatar, Button, Divider, Screen, Status, Txt } from "../ui";
+import { Avatar, Button, CameraIcon, Divider, Screen, Status, Txt } from "../ui";
 
 const LIFTS = [
   { label: "Bench", exercise: "Bench Press", key: "bench" },
@@ -36,7 +36,16 @@ export default function Profile({ navigation, route }: any) {
       {p ? (
         <>
           <View style={styles.header}>
-            <Avatar uri={p.avatarUri} size={140} />
+            {p.isMe ? (
+              <Pressable onPress={() => navigation.navigate("EditProfile")} accessibilityLabel="Edit profile photo">
+                <Avatar uri={p.avatarUri} size={140} />
+                <View style={styles.badge}>
+                  <CameraIcon size={22} />
+                </View>
+              </Pressable>
+            ) : (
+              <Avatar uri={p.avatarUri} size={140} />
+            )}
             <Txt style={styles.name}>{p.username}</Txt>
           </View>
 
@@ -44,8 +53,9 @@ export default function Profile({ navigation, route }: any) {
           <View style={styles.actions}>
             {p.isMe ? (
               <>
-                <Button label="Messages" style={styles.action} onPress={() => navigation.navigate("Messages")} />
-                <Button label="Settings" style={styles.action} onPress={() => navigation.navigate("Settings")} />
+                <Button label="Messages" size={24} style={styles.action} onPress={() => navigation.navigate("Messages")} />
+                <Button label="Edit profile" size={24} style={styles.action} onPress={() => navigation.navigate("EditProfile")} />
+                <Button label="Settings" size={24} style={styles.action} onPress={() => navigation.navigate("Settings")} />
               </>
             ) : (
               <>
@@ -97,8 +107,21 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: { paddingBottom: 24 },
   name: { fontSize: 52, marginTop: 10 },
-  actions: { flexDirection: "row", gap: 16, marginVertical: 20 },
-  action: { flex: 1 },
+  actions: { flexDirection: "row", gap: 10, marginVertical: 20 },
+  action: { flex: 1, paddingHorizontal: 4 },
+  badge: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.red,
+    borderWidth: 3,
+    borderColor: colors.dark,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   infoRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", height: 56 },
   value: { color: colors.red },
   prs: { flexDirection: "row", gap: 16, marginVertical: 24 },

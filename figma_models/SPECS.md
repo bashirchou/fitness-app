@@ -23,6 +23,12 @@ Proposed screens (generated mockups, same visual language):
 - explore.png (feed of other people's logs, user search)
 - settings.png (data source toggle: database or mock)
 - profile_own.png (own profile: Messages, Settings, add log)
+- login_google.png (Login with the added Continue with Google option)
+- signup_google.png (Sign up with the added Continue with Google option)
+- login_google_error.png (Google sign-in refused because the email already has a password account)
+- profile_own_edit.png (own profile with a camera badge and an Edit profile button)
+- edit_profile.png (change photo, username, sport, about)
+- change_photo.png (Take photo / Choose from library / Remove photo sheet)
 
 ## 2. Global Visual Language
 
@@ -81,6 +87,7 @@ Expected flows:
 - Login -> Menu (on success)
 - Login <-> Sign Up (secondary actions)
 - Login -> Settings (small data source link, so mock mode can be chosen before logging in)
+- Login and Sign Up -> Menu via Continue with Google (see 4.14). Email and password stay available.
 - Menu -> Logs, Calendar, Explore, Profile, Messages
 - Logs -> Exercise Logs (tap open, passes date and active filter)
 - Logs -> Add Log (+ new), Logs -> Calendar (bottom-left calendar button)
@@ -279,6 +286,71 @@ Explore and Profile omit it, but it is needed because the stack has no native he
   line (ok or unreachable) from GET /health.
 - Log out button returns to Login.
 
+## 4.14 Continue with Google (login_google.png, signup_google.png, login_google_error.png)
+An addition to the Login and Sign Up views. Email and password sign-up and login are unchanged.
+
+### Structure
+- Below the main button: a thin line with the word or, then a white full-width button with a plain G tile
+  and the label Continue with Google. The same button and label appear on both views.
+- Errors use the same red form-error line as email/password errors.
+
+### Behavior
+- Tapping the button opens Google's own sign-in page. The app receives an ID token from Google and sends
+  it to the backend, which verifies it. The app never sees a Google password.
+- A Google account that has signed in before logs straight in.
+- A new Google account creates a user: email from Google, username from the Google name (letters, numbers,
+  underscores, up to 20, made unique with random digits if taken), avatar from the Google photo, no password.
+- If a password account already uses that email, Google sign-in is refused with the message
+  "this email already has a password account" and the person logs in with their password. Accounts are not
+  merged automatically, because email addresses are not verified for password sign-ups and merging would
+  let someone pre-register a victim's email and keep access.
+- Google must report the email as verified, otherwise sign-in is refused.
+- Google-only accounts have no password, so email/password login for them fails with the normal
+  invalid email or password message.
+- Only identity scopes are requested (openid, email, profile). The app cannot read the person's mail.
+
+### States
+- Default, waiting for Google (button shows loading), refused (error line), and not configured.
+- Not configured: if no Google client id is set for the current platform, the button is still shown and
+  tapping it shows "Google sign-in is not set up yet".
+- Mock mode: the button signs in as the mock user without contacting Google.
+
+## 4.15 Edit profile and profile photo (built)
+Designs: profile_own_edit.png, edit_profile.png, change_photo.png.
+
+### Behavior
+- Own Profile: a camera badge on the avatar and an Edit profile button next to Messages and Settings. Tapping
+  the avatar also opens Edit Profile. Other people's profiles are unchanged.
+- Edit Profile view: tap the avatar or change photo to open the photo sheet; fields Username, Sport (dropdown
+  of the supported sports) and About (1 to 60 characters); Save and cancel.
+- **The photo applies immediately** when you pick or remove it (it does not wait for Save). Username, sport
+  and about are applied by Save, and only the fields you changed are sent.
+- Photo sheet: Take photo, Choose from library, Remove photo (only shown when a photo exists) and cancel.
+  The chosen image is cropped to a centred square, shrunk to 400 px and saved as a JPEG before it is uploaded.
+- Remove photo goes back to the grey silhouette, even for Google users (their Google photo is not re-fetched).
+- Username rules match sign-up: letters, numbers, underscores, 2 to 24, unique; a taken name shows an error
+  under the field.
+- Supported sports: Weightlifting, Powerlifting, Bodybuilding, CrossFit, Running, Cycling, Swimming, Yoga, Other.
+
+### API and storage
+- GET /sports -> the list above.
+- PATCH /users/me {username?, sport?, bioTag?} -> the updated profile. 400 for invalid values or nothing to
+  change, 409 if the username is taken.
+- PUT /users/me/avatar with the raw image as the request body (Content-Type image/jpeg, image/png or
+  image/webp, at most 2 MB) -> the updated profile. The type is decided from the file's first bytes, never
+  from its name or Content-Type: 415 for anything that is not a real jpeg, png or webp (this also rules
+  out SVG), 413 over 2 MB. DELETE /users/me/avatar removes it.
+- Files are stored outside the database, in a Docker volume locally (cloud storage when deployed), under a
+  random 32-character name, and only the path is kept in users.avatar_url. Replacing or removing a picture
+  deletes the old file.
+- **Pictures are public by address** (GET /avatars/<name>, no login needed), so an image tag can load them. The
+  random names cannot be guessed, each upload gets a new name so they are cached for a year, and nosniff is set.
+  This was chosen over logged-in-only because a plain image tag cannot send a login header.
+- Mock mode: choosing a photo is only remembered for the session; nothing is uploaded.
+
+### Needs on real phones
+- Camera and photo-library permission text is set in app.json through the expo-image-picker plugin.
+
 ## 5. Component Inventory
 
 ## 5.1 Core layout components
@@ -335,6 +407,8 @@ Explore and Profile omit it, but it is needed because the stack has no native he
   - Props: options, selected, onSelect
 - Avatar
   - Props: uri, size (falls back to placeholder silhouette)
+- GoogleButton
+  - Props: onToken (receives the Google ID token), onError, busy. Lives in Components/Auth.
 
 ## 6. Data Contracts (UI-level)
 
@@ -514,6 +588,18 @@ Acceptance criteria:
 - All endpoints except /health and /auth/* require a valid token.
 - docker compose up --build creates the schema automatically.
 
+### Task 13: Continue with Google
+- Add the option from login_google.png and signup_google.png to the Login and Sign Up views (section 4.14),
+  keeping email and password sign-up and login as they are.
+- Add POST /auth/google, the google_sub column and a nullable password_hash, verified server-side with Google's library.
+- Add googleLogin to the Api interface, the HTTP client and the mock.
+
+Acceptance criteria:
+- A new Google user is created and logged in; a returning one logs in to the same account.
+- A password account with the same email is not touched and gets the 409 message.
+- Invalid, unverified or wrong-audience tokens never log anyone in.
+- Without a client id configured the app and API still work, and the button explains it is not set up.
+
 ## 12. Data Source: Database vs Mock
 
 Every value shown in the UI comes from the database through the API by default. The app must also
@@ -525,7 +611,7 @@ be able to show mock values instead, with no backend running.
 - Views never read mock data or call fetch directly. They use one Api interface from a data source
   context. There are two implementations: an HTTP client (db) and an in-memory mock (mock).
 - Mock mode: no network calls, no real login (any email and password is accepted and signs in as the
-  mock user Labib), and the dataset below is used.
+  mock user Labib; Continue with Google does the same), and the dataset below is used.
 - Mock writes (add, edit, delete log, follow, send message) are kept in memory for the session and
   are lost on reload. Mock mode never writes to the database.
 - Switching mode signs the user out and returns to Login, so session data from one mode never leaks
@@ -538,7 +624,8 @@ be able to show mock values instead, with no backend running.
 ## 13. Backend: Schema and API
 
 ### 13.1 Tables
-- users: id, email (unique), username (unique), password_hash, avatar_url, sport, bio_tag, created_at
+- users: id, email (unique), username (unique), password_hash (null for Google-only accounts), google_sub
+  (unique, Google's permanent user id, null for password accounts), avatar_url, sport, bio_tag, created_at
 - exercises: id, name (unique). Seeded: Bench Press, Squat, Deadlift, Overhead Press, Barbell Row
 - workouts: id, user_id, performed_on (date). Unique on (user_id, performed_on)
 - workout_exercises: id, workout_id, exercise_id, notes
@@ -551,6 +638,9 @@ A log entry (section 6.4) is one workout_exercises row joined with its workout d
 ### 13.2 Endpoints (JSON; Authorization: Bearer <token> except where noted)
 - GET /health (no auth)
 - POST /auth/signup {email, password, username}, POST /auth/login {email, password} (no auth) -> {token, user}
+- POST /auth/google {idToken} (no auth) -> {token, user}; 201 when an account was created, 200 for an existing
+  Google account. 400 missing token, 401 invalid or unverified, 409 email already has a password account,
+  503 when GOOGLE_CLIENT_ID is not set.
 - GET /exercises -> string[]
 - GET /logs?userId&exercise&date&from&to -> LogEntry[] (userId defaults to the caller)
 - GET /logs/dates?userId&exercise&page&pageSize -> Paged<dateIso>, newest first
@@ -562,6 +652,8 @@ A log entry (section 6.4) is one workout_exercises row joined with its workout d
 
 ### 13.3 Configuration
 - DATABASE_URL (already provided by docker-compose), AUTH_SECRET (dev default in compose),
+  GOOGLE_CLIENT_ID (comma separated list of the Google OAuth client ids the backend accepts; empty disables
+  Google sign-in),
   CORS allows the Expo web origin so the browser can call the API.
 - Schema is created on server start (idempotent) and seeded with the mock dataset's lifters in
   development so DB mode is not empty.

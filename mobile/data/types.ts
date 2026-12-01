@@ -52,6 +52,9 @@ export type Session = { token: string; user: SessionUser };
 
 export type DataMode = 'db' | 'mock';
 
+// The text details of your own profile you can edit. Send only the fields you want to change.
+export type ProfilePatch = { username?: string; sport?: string; bioTag?: string };
+
 export const LOG_PAGE_SIZE = 6;
 
 // Filter chips on the Logs view. exercise undefined means ALL.
@@ -67,6 +70,7 @@ export interface Api {
   health(): Promise<boolean>;
   login(email: string, password: string): Promise<Session>;
   signup(email: string, password: string): Promise<Session>;
+  googleLogin(idToken: string): Promise<Session>;
   getExercises(): Promise<string[]>;
   getLogDates(q: { userId?: string; exercise?: string; page: number }): Promise<Paged<string>>;
   getLogs(q: { userId?: string; exercise?: string; date?: string; from?: string; to?: string }): Promise<LogEntry[]>;
@@ -75,6 +79,10 @@ export interface Api {
   getFeed(page: number): Promise<Paged<LogEntry>>;
   searchUsers(q: string): Promise<UserSummary[]>;
   getProfile(userId?: string): Promise<Profile>;
+  getSports(): Promise<string[]>;
+  updateProfile(patch: ProfilePatch): Promise<Profile>;
+  setAvatar(imageUri: string): Promise<Profile>;
+  removeAvatar(): Promise<Profile>;
   toggleFollow(userId: string): Promise<{ isFollowing: boolean }>;
   getConversations(): Promise<Conversation[]>;
   getMessages(userId: string): Promise<Message[]>;

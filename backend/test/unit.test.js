@@ -2,6 +2,66 @@ const { hashPassword, verifyPassword, signToken, verifyToken, requireAuth } = re
 const { HttpError, parsePaging, parseId, isIsoDate } = require('../src/http');
 const { validateLogInput } = require('../src/logs-service');
 
+// Pretend to be Google's library so no network is involved.
+const mockVerifyIdToken = jest.fn();
+jest.mock('google-auth-library', () => ({ OAuth2Client: jest.fn(() => ({ verifyIdToken: mockVerifyIdToken })) }));
+const { verifyGoogleToken } = require('../src/google');
+
+describe('verifyGoogleToken', () => {
+  const saved = process.env.GOOGLE_CLIENT_ID;
+  const ticket = (payload) => ({ getPayload: () => payload });
+  const good = { sub: 'g-1', email: ' Gina@Gmail.com ', email_verified: true, name: 'Gina Lift', picture: 'https://img/g.jpg' };
+
+  beforeEach(() => {
+    mockVerifyIdToken.mockReset();
+    process.env.GOOGLE_CLIENT_ID = 'web-id, ios-id';
+  });
+  afterAll(() => {
+    if (saved === undefined) delete process.env.GOOGLE_CLIENT_ID;
+    else process.env.GOOGLE_CLIENT_ID = saved;
+  });
+
+  test('is refused (503) when no client id is configured', async () => {
+    delete process.env.GOOGLE_CLIENT_ID;
+    await expect(verifyGoogleToken('tok')).rejects.toMatchObject({ status: 503 });
+    expect(mockVerifyIdToken).not.toHaveBeenCalled();
+  });
+
+  test('returns a cleaned profile and checks the token against every configured client id', async () => {
+    mockVerifyIdToken.mockResolvedValue(ticket(good));
+    await expect(verifyGoogleToken('tok')).resolves.toEqual({
+      sub: 'g-1',
+      email: 'gina@gmail.com',
+      name: 'Gina Lift',
+      picture: 'https://img/g.jpg',
+    });
+    expect(mockVerifyIdToken).toHaveBeenCalledWith({ idToken: 'tok', audience: ['web-id', 'ios-id'] });
+  });
+
+  test('missing name and picture become null', async () => {
+    mockVerifyIdToken.mockResolvedValue(ticket({ sub: 'g-2', email: 'a@b.co', email_verified: true }));
+    await expect(verifyGoogleToken('tok')).resolves.toMatchObject({ name: null, picture: null });
+  });
+
+  test('a token Google rejects gives a plain 401 without leaking the reason', async () => {
+    mockVerifyIdToken.mockRejectedValue(new Error('Wrong recipient, payload audience != requiredAudience'));
+    const err = await verifyGoogleToken('tok').catch((e) => e);
+    expect(err).toBeInstanceOf(HttpError);
+    expect(err.status).toBe(401);
+    expect(err.message).toBe('invalid Google token');
+  });
+
+  test.each([
+    ['unverified email', { ...good, email_verified: false }],
+    ['no email', { ...good, email: undefined }],
+    ['no subject', { ...good, sub: undefined }],
+    ['no payload', undefined],
+  ])('rejects %s with 401', async (_name, payload) => {
+    mockVerifyIdToken.mockResolvedValue(ticket(payload));
+    await expect(verifyGoogleToken('tok')).rejects.toMatchObject({ status: 401 });
+  });
+});
+
 describe('passwords', () => {
   test('hash and verify', async () => {
     const stored = await hashPassword('secret1');
@@ -78,6 +138,81 @@ describe('tokens', () => {
     } finally {
       if (AUTH_SECRET === undefined) delete process.env.AUTH_SECRET;
       else process.env.AUTH_SECRET = AUTH_SECRET;
+    }
+  });
+});
+
+describe('profile pictures: helpers', () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const { detectImageType, saveAvatarFile, deleteAvatarFile, avatarUrl } = require('../src/avatars');
+
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+  const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
+  const WEBP = Buffer.concat([Buffer.from('RIFF'), Buffer.from([0x1a, 0, 0, 0]), Buffer.from('WEBPVP8 ')]);
+
+  let dir;
+  const saved = process.env.UPLOAD_DIR;
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'avatar-unit-'));
+    process.env.UPLOAD_DIR = dir;
+  });
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+    if (saved === undefined) delete process.env.UPLOAD_DIR;
+    else process.env.UPLOAD_DIR = saved;
+  });
+
+  test('detectImageType reads the first bytes, not a file name', () => {
+    expect(detectImageType(PNG)).toEqual({ ext: 'png' });
+    expect(detectImageType(JPG)).toEqual({ ext: 'jpg' });
+    expect(detectImageType(WEBP)).toEqual({ ext: 'webp' });
+    for (const bad of [Buffer.alloc(0), Buffer.from('hello'), Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>'), Buffer.from('GIF89a'), Buffer.from('RIFF....WAVE')]) {
+      expect(detectImageType(bad)).toBeNull();
+    }
+  });
+
+  test('saveAvatarFile stores a real image under a random name with the right extension', async () => {
+    const stored = await saveAvatarFile(PNG);
+    expect(stored).toMatch(/^\/avatars\/[0-9a-f]{32}\.png$/);
+    expect(fs.readFileSync(path.join(dir, path.basename(stored)))).toEqual(PNG);
+    expect(await saveAvatarFile(PNG)).not.toBe(stored);
+  });
+
+  test('saveAvatarFile refuses anything that is not an image and writes nothing', async () => {
+    await expect(saveAvatarFile(Buffer.from('<script>alert(1)</script>'))).rejects.toMatchObject({ status: 415 });
+    expect(fs.existsSync(dir) ? fs.readdirSync(dir) : []).toEqual([]);
+  });
+
+  test('deleteAvatarFile removes our own files and ignores everything else', async () => {
+    const stored = await saveAvatarFile(JPG);
+    const keep = path.join(dir, 'keep.txt');
+    fs.writeFileSync(keep, 'x');
+    for (const other of [null, undefined, '', 'https://lh3.googleusercontent.com/a/photo', '/avatars/../keep.txt', '/avatars/keep.txt', '../keep.txt']) {
+      await deleteAvatarFile(other);
+    }
+    expect(fs.existsSync(keep)).toBe(true);
+    expect(fs.existsSync(path.join(dir, path.basename(stored)))).toBe(true);
+    await deleteAvatarFile(stored);
+    expect(fs.existsSync(path.join(dir, path.basename(stored)))).toBe(false);
+    await expect(deleteAvatarFile(stored)).resolves.toBeUndefined();
+  });
+
+  test('avatarUrl: nothing stays null, outside addresses pass through, ours become full addresses', () => {
+    const req = { protocol: 'http', get: () => 'localhost:8080' };
+    const name = `${'a'.repeat(32)}.jpg`;
+    const savedUrl = process.env.PUBLIC_URL;
+    try {
+      delete process.env.PUBLIC_URL;
+      expect(avatarUrl(req, null)).toBeNull();
+      expect(avatarUrl(req, 'https://lh3.googleusercontent.com/a/x')).toBe('https://lh3.googleusercontent.com/a/x');
+      expect(avatarUrl(req, `/avatars/${name}`)).toBe(`http://localhost:8080/avatars/${name}`);
+      process.env.PUBLIC_URL = 'https://api.example.com/';
+      expect(avatarUrl(req, `/avatars/${name}`)).toBe(`https://api.example.com/avatars/${name}`);
+    } finally {
+      if (savedUrl === undefined) delete process.env.PUBLIC_URL;
+      else process.env.PUBLIC_URL = savedUrl;
     }
   });
 });

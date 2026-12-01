@@ -14,7 +14,7 @@ describe('app basics', () => {
     expect(res.body).toEqual({ name: 'Fitness App' });
   });
 
-  test.each(['/logs', '/logs/dates', '/feed', '/conversations', '/users', '/users/me', '/exercises', '/messages/1'])(
+  test.each(['/logs', '/logs/dates', '/feed', '/conversations', '/users', '/users/me', '/exercises', '/sports', '/messages/1'])(
     'GET %s requires a token',
     async (path) => {
       const res = await request(app).get(path);
@@ -23,7 +23,7 @@ describe('app basics', () => {
     },
   );
 
-  test.each(['POST /logs', 'PUT /logs/1', 'DELETE /logs/1', 'POST /users/1/follow', 'POST /messages/1'])(
+  test.each(['POST /logs', 'PUT /logs/1', 'DELETE /logs/1', 'POST /users/1/follow', 'POST /messages/1', 'PATCH /users/me', 'PUT /users/me/avatar', 'DELETE /users/me/avatar'])(
     '%s requires a token',
     async (route) => {
       const [method, path] = route.split(' ');
@@ -67,5 +67,20 @@ describe('app basics', () => {
   test('login requires email and password strings', async () => {
     const res = await request(app).post('/auth/login').send({ email: 'a@b.co' });
     expect(res.status).toBe(400);
+  });
+
+  test('Google sign-in needs no token, rejects a missing idToken, and says when it is not configured', async () => {
+    const saved = process.env.GOOGLE_CLIENT_ID;
+    delete process.env.GOOGLE_CLIENT_ID;
+    try {
+      for (const body of [{}, { idToken: '' }, { idToken: 42 }, { idToken: 'x'.repeat(5001) }]) {
+        expect((await request(app).post('/auth/google').send(body)).status).toBe(400);
+      }
+      const res = await request(app).post('/auth/google').send({ idToken: 'abc' });
+      expect(res.status).toBe(503);
+      expect(res.body.error).toContain('not configured');
+    } finally {
+      if (saved !== undefined) process.env.GOOGLE_CLIENT_ID = saved;
+    }
   });
 });

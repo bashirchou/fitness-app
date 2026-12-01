@@ -124,6 +124,7 @@ export function Field({
   keyboardType,
   error,
   editable = true,
+  maxLength,
   style,
 }: {
   label?: string;
@@ -134,6 +135,7 @@ export function Field({
   keyboardType?: KeyboardTypeOptions;
   error?: string;
   editable?: boolean;
+  maxLength?: number;
   style?: StyleProp<ViewStyle>;
 }) {
   return (
@@ -147,6 +149,7 @@ export function Field({
         secureTextEntry={secure}
         keyboardType={keyboardType}
         editable={editable}
+        maxLength={maxLength}
         autoCapitalize="none"
         autoCorrect={false}
         accessibilityLabel={label ?? placeholder}
@@ -225,6 +228,15 @@ export function CalendarIcon() {
   );
 }
 
+// A tiny camera drawn from boxes (no image file), used as the "change photo" badge on your avatar.
+export function CameraIcon({ size = 22 }: { size?: number }) {
+  return (
+    <View style={{ width: size, height: size * 0.72, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: size * 0.42, height: size * 0.42, borderRadius: size * 0.21, backgroundColor: colors.dark }} />
+    </View>
+  );
+}
+
 // Bottom-left: calendar button. Middle: page label. Bottom-right: pagination arrows.
 export function BottomNav({
   onCalendarPress,
@@ -275,7 +287,7 @@ const styles = StyleSheet.create({
   backHit: { padding: 8 },
   body: { flex: 1 },
   flex: { flex: 1 },
-  scrollContent: { paddingBottom: 24 },
+  scrollContent: { flexGrow: 1, paddingBottom: 24 },
   title: { fontSize: 52, textAlign: 'center', marginTop: 14, marginBottom: 16 },
   text: { fontFamily: FONT, fontSize: 28, color: colors.white },
   button: { minHeight: 50, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },

@@ -25,14 +25,29 @@ Tests the building blocks one at a time:
 - `requireAuth` with fake requests,
 - the helpers in `http.js` (dates, paging, ids),
 - `validateLogInput` with about 18 good and bad inputs.
+- `verifyGoogleToken` with a pretend Google library: not configured, cleaned result, every configured
+  client id accepted, rejected tokens, unverified email, missing fields.
+- the picture helpers: real image detection from bytes (PNG, JPEG, WebP accepted; text, SVG, GIF refused), random
+  file names, deleting only our own files (never `../` paths or Google addresses), and building picture links.
 
 ### `app.test.js`: the HTTP layer, no database
 Calls the app with Supertest and checks things that never reach the database: `/health`, that every
-protected URL answers `401` without a token, the CORS headers, malformed JSON, and that signup rejects bad input.
+protected URL answers `401` without a token, the CORS headers, malformed JSON, that signup rejects bad input,
+and that `/auth/google` needs no token but rejects a missing `idToken` and reports "not configured".
 
 ### `api.test.js`: the whole thing with a real database
 Each test starts with empty tables and signs up its own users. Groups:
 - **auth:** signup, hashed password stored, username generation, duplicates, login, no password leaks.
+- **Continue with Google** (Google itself is replaced by a pretend verifier): new user created, no password
+  stored, same account on the next sign-in (even if the Google email changed), username rules, a password
+  account with the same email is refused and untouched, invalid token, Google-only accounts cannot password
+  login, two sign-ins at once make one account, normal signup and login still work.
+- **Editing your profile:** every field, partial updates, a new username shows everywhere, taken usernames
+  (`409`), 11 kinds of bad input, every listed sport accepted.
+- **Profile pictures** (files go to a temporary folder, never the real uploads): upload, loading it with no
+  login, correct headers, file type taken from the bytes, others see it, replacing and removing delete the file,
+  fake/SVG/GIF/empty/oversized/wrong-type uploads refused, a file just under 2 MB accepted, path tricks on
+  `/avatars/` fail, Google photo addresses are left alone, one person's upload never touches another's.
 - **logs:** create, filters, paging of dates, edit (including moving a log to another day), delete,
   rollback when a set is invalid, "not your log" (`403`).
 - **feed:** only other people's logs, ordering, paging.

@@ -3,12 +3,15 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useDataSource } from '../../data/DataSource';
 import { colors } from '../../theme';
 import { Button, Field, Screen, Txt } from '../ui';
+// Google sign-in is switched off for now (see the README). To turn it back on, uncomment the 4 marked
+// places in this file: this import, `loginWithGoogle`, the `onGoogleToken` function and the button JSX.
+// import GoogleButton from './GoogleButton';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Shared by the Login and Sign Up views (same layout, different title/label/action).
 export default function AuthForm({ kind, navigation }: { kind: 'login' | 'signup'; navigation: any }) {
-  const { mode, login, signup } = useDataSource();
+  const { mode, login, signup /* , loginWithGoogle */ } = useDataSource();
   const isLogin = kind === 'login';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -39,8 +42,24 @@ export default function AuthForm({ kind, navigation }: { kind: 'login' | 'signup
     }
   };
 
+  /* Google sign-in (switched off)
+  const onGoogleToken = async (idToken: string) => {
+    setErrors({});
+    setFormError(undefined);
+    setBusy(true);
+    try {
+      await loginWithGoogle(idToken);
+      navigation.reset({ index: 0, routes: [{ name: 'Menu' }] });
+    } catch (e) {
+      setFormError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  */
+
   return (
-    <Screen title={isLogin ? 'Login' : 'Sign up'}>
+    <Screen title={isLogin ? 'Login' : 'Sign up'} scroll>
       <View style={styles.form}>
         <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" error={errors.email} />
         <Field label="Password" value={password} onChangeText={setPassword} secure error={errors.password} />
@@ -51,6 +70,15 @@ export default function AuthForm({ kind, navigation }: { kind: 'login' | 'signup
 
         {formError ? <Txt style={styles.formError}>{formError}</Txt> : null}
         <Button label={isLogin ? 'Login' : 'Sign up'} onPress={submit} loading={busy} />
+
+        {/* Google sign-in (switched off)
+        <View style={styles.orRow}>
+          <View style={styles.line} />
+          <Txt style={styles.or}>or</Txt>
+          <View style={styles.line} />
+        </View>
+        <GoogleButton mode={mode} busy={busy} onToken={onGoogleToken} onError={setFormError} />
+        */}
       </View>
 
       <Pressable style={styles.source} onPress={() => navigation.navigate('Settings')}>
@@ -65,6 +93,9 @@ const styles = StyleSheet.create({
   switchRow: { alignSelf: 'flex-end', paddingVertical: 8, marginBottom: 8 },
   link: { color: colors.red, fontSize: 26 },
   formError: { color: colors.red, fontSize: 24, marginBottom: 8, textAlign: 'center' },
+  orRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginVertical: 24 },
+  line: { flex: 1, height: 2, backgroundColor: colors.gray },
+  or: { color: colors.gray, fontSize: 24 },
   source: { marginTop: 'auto', alignSelf: 'center', padding: 16 },
   sourceText: { color: colors.gray, fontSize: 22 },
 });

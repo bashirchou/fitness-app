@@ -7,6 +7,13 @@
 const TEST_DB = process.env.TEST_DATABASE_URL;
 const describeDb = TEST_DB ? describe : describe.skip;
 
+// Uploaded pictures go to a throwaway folder, never to the real uploads folder.
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const UPLOADS = fs.mkdtempSync(path.join(os.tmpdir(), 'fitness-uploads-'));
+process.env.UPLOAD_DIR = UPLOADS;
+
 if (TEST_DB) {
   if (!/_test(\?.*)?$/.test(TEST_DB)) throw new Error('TEST_DATABASE_URL must point to a database whose name ends in _test');
   process.env.DATABASE_URL = TEST_DB;
@@ -16,6 +23,11 @@ const request = require('supertest');
 const app = require('../src/app');
 const { pool } = require('../src/db');
 const { init } = require('../src/schema');
+const { HttpError } = require('../src/http');
+
+// Never call the real Google: each test says what the verifier returns.
+jest.mock('../src/google', () => ({ verifyGoogleToken: jest.fn() }));
+const { verifyGoogleToken } = require('../src/google');
 
 const as = (user) => {
   const auth = (req) => req.set('Authorization', `Bearer ${user.token}`);
@@ -23,6 +35,7 @@ const as = (user) => {
     get: (path) => auth(request(app).get(path)),
     post: (path, body) => auth(request(app).post(path)).send(body),
     put: (path, body) => auth(request(app).put(path)).send(body),
+    patch: (path, body) => auth(request(app).patch(path)).send(body),
     del: (path) => auth(request(app).delete(path)),
   };
 };
@@ -46,7 +59,10 @@ describeDb('API with a real database', () => {
   beforeEach(() =>
     pool.query('TRUNCATE users, workouts, workout_exercises, workout_sets, follows, messages RESTART IDENTITY CASCADE'),
   );
-  afterAll(() => pool.end());
+  afterAll(async () => {
+    fs.rmSync(UPLOADS, { recursive: true, force: true });
+    await pool.end();
+  });
 
   describe('auth', () => {
     test('signup returns a token and the new user, and the token works', async () => {
@@ -104,6 +120,321 @@ describeDb('API with a real database', () => {
     test('responses never include the password hash', async () => {
       const res = await request(app).post('/auth/signup').send({ email: 'a@example.com', password: 'secret12' });
       expect(JSON.stringify(res.body)).not.toContain('password');
+    });
+  });
+
+  describe('Continue with Google', () => {
+    const gina = { sub: 'google-gina', email: 'gina@gmail.com', name: 'Gina Lift', picture: 'https://img.example/gina.jpg' };
+    const google = () => request(app).post('/auth/google').send({ idToken: 'token-from-google' });
+    const userCount = async () => (await pool.query('SELECT COUNT(*)::int AS n FROM users')).rows[0].n;
+
+    beforeEach(() => verifyGoogleToken.mockReset());
+
+    test('a new Google user is created and can use the app', async () => {
+      verifyGoogleToken.mockResolvedValue(gina);
+      const res = await google();
+      expect(res.status).toBe(201);
+      expect(res.body.user).toEqual({ id: expect.any(String), email: 'gina@gmail.com', username: 'GinaLift' });
+      const me = await request(app).get('/users/me').set('Authorization', `Bearer ${res.body.token}`);
+      expect(me.body).toMatchObject({ username: 'GinaLift', avatarUri: 'https://img.example/gina.jpg', isMe: true });
+      expect(verifyGoogleToken).toHaveBeenCalledWith('token-from-google');
+    });
+
+    test('the account has no password and remembers the Google id', async () => {
+      verifyGoogleToken.mockResolvedValue(gina);
+      await google();
+      const { rows } = await pool.query('SELECT password_hash, google_sub FROM users');
+      expect(rows).toEqual([{ password_hash: null, google_sub: 'google-gina' }]);
+    });
+
+    test('signing in again returns the same account with 200, even if the Google email changed', async () => {
+      verifyGoogleToken.mockResolvedValue(gina);
+      const first = await google();
+      verifyGoogleToken.mockResolvedValue({ ...gina, email: 'gina.new@gmail.com' });
+      const second = await google();
+      expect(second.status).toBe(200);
+      expect(second.body.user.id).toBe(first.body.user.id);
+      expect(await userCount()).toBe(1);
+    });
+
+    test('username falls back to the email name and is made unique', async () => {
+      verifyGoogleToken.mockResolvedValue({ sub: 'a', email: 'gina@one.com', name: '???' });
+      const first = await google();
+      verifyGoogleToken.mockResolvedValue({ sub: 'b', email: 'gina@two.com', name: '???' });
+      const second = await google();
+      expect(first.body.user.username).toBe('gina');
+      expect(second.status).toBe(201);
+      expect(second.body.user.username).toMatch(/^gina\d{3}$/);
+    });
+
+    test('a long Google name is cut to 20 characters of letters, numbers and underscores', async () => {
+      verifyGoogleToken.mockResolvedValue({ ...gina, name: 'Gina-Marie Lifts A Very Long Name!' });
+      const res = await google();
+      expect(res.body.user.username).toMatch(/^[A-Za-z0-9_]{1,20}$/);
+    });
+
+    test('refuses to merge into a password account that uses the same email, and leaves it untouched', async () => {
+      await request(app).post('/auth/signup').send({ email: 'gina@gmail.com', password: 'secret12', username: 'gina' });
+      verifyGoogleToken.mockResolvedValue(gina);
+      const res = await google();
+      expect(res.status).toBe(409);
+      expect(res.body.error).toBe('this email already has a password account');
+      expect(await userCount()).toBe(1);
+      const { rows } = await pool.query('SELECT google_sub FROM users');
+      expect(rows[0].google_sub).toBeNull();
+      const login = await request(app).post('/auth/login').send({ email: 'gina@gmail.com', password: 'secret12' });
+      expect(login.status).toBe(200);
+    });
+
+    test('an invalid token logs nobody in and creates nothing', async () => {
+      verifyGoogleToken.mockRejectedValue(new HttpError(401, 'invalid Google token'));
+      const res = await google();
+      expect(res.status).toBe(401);
+      expect(res.body).toEqual({ error: 'invalid Google token' });
+      expect(await userCount()).toBe(0);
+    });
+
+    test('says so when Google sign-in is not configured', async () => {
+      verifyGoogleToken.mockRejectedValue(new HttpError(503, 'Google sign-in is not configured'));
+      expect((await google()).status).toBe(503);
+    });
+
+    test('a Google-only account cannot log in with a password', async () => {
+      verifyGoogleToken.mockResolvedValue(gina);
+      await google();
+      for (const password of ['', 'null', 'secret12', 'password123']) {
+        const res = await request(app).post('/auth/login').send({ email: 'gina@gmail.com', password });
+        expect(res.status).toBe(401);
+        expect(res.body).toEqual({ error: 'invalid email or password' });
+      }
+    });
+
+    test('two sign-ins at the same moment still create exactly one account', async () => {
+      verifyGoogleToken.mockResolvedValue(gina);
+      const [a, b] = await Promise.all([google(), google()]);
+      expect([a.status, b.status].sort()).toEqual([200, 201]);
+      expect(a.body.user.id).toBe(b.body.user.id);
+      expect(await userCount()).toBe(1);
+    });
+
+    test('email and password signup and login still work next to Google accounts', async () => {
+      verifyGoogleToken.mockResolvedValue(gina);
+      await google();
+      const alice = await signup('alice');
+      const login = await request(app).post('/auth/login').send({ email: 'alice@example.com', password: 'secret12' });
+      expect(login.status).toBe(200);
+      expect((await as(alice).get('/users?q=gina')).body.map((u) => u.username)).toEqual(['GinaLift']);
+    });
+  });
+
+  describe('editing your profile', () => {
+    test('lists the sports you can choose', async () => {
+      const alice = await signup('alice');
+      const res = await as(alice).get('/sports');
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual(expect.arrayContaining(['Weightlifting', 'Powerlifting', 'Other']));
+    });
+
+    test('updates username, sport and about, and returns the new profile', async () => {
+      const alice = await signup('alice');
+      const res = await as(alice).patch('/users/me', { username: 'alice_lifts', sport: 'Powerlifting', bioTag: '  Chasing a 500 deadlift  ' });
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ username: 'alice_lifts', sport: 'Powerlifting', bioTag: 'Chasing a 500 deadlift', isMe: true });
+      expect((await as(alice).get('/users/me')).body).toMatchObject({ username: 'alice_lifts', sport: 'Powerlifting' });
+    });
+
+    test('only the fields you send change', async () => {
+      const alice = await signup('alice');
+      const res = await as(alice).patch('/users/me', { sport: 'Yoga' });
+      expect(res.body).toMatchObject({ username: 'alice', sport: 'Yoga', bioTag: 'Tracking workouts' });
+    });
+
+    test('a new username shows everywhere it is displayed', async () => {
+      const alice = await signup('alice');
+      await addLog(alice, bench('2026-11-25'));
+      await as(alice).patch('/users/me', { username: 'alicia' });
+      expect((await as(alice).get('/logs')).body[0].username).toBe('alicia');
+      const bob = await signup('bob');
+      expect((await as(bob).get('/feed')).body.items[0].username).toBe('alicia');
+      expect((await as(bob).get('/users?q=alic')).body.map((u) => u.username)).toEqual(['alicia']);
+    });
+
+    test('keeping your own username is fine, taking someone elses is a 409', async () => {
+      const alice = await signup('alice');
+      await signup('bob');
+      expect((await as(alice).patch('/users/me', { username: 'alice', sport: 'Yoga' })).status).toBe(200);
+      const res = await as(alice).patch('/users/me', { username: 'bob' });
+      expect(res.status).toBe(409);
+      expect(res.body.error).toBe('username already taken');
+      expect((await as(alice).get('/users/me')).body.username).toBe('alice');
+    });
+
+    test.each([
+      ['username too short', { username: 'a' }],
+      ['username too long', { username: 'a'.repeat(25) }],
+      ['username with a space', { username: 'has space' }],
+      ['username with symbols', { username: 'bob<script>' }],
+      ['username not a string', { username: 42 }],
+      ['unknown sport', { sport: 'Underwater Hockey' }],
+      ['blank about', { bioTag: '   ' }],
+      ['about too long', { bioTag: 'x'.repeat(61) }],
+      ['about not a string', { bioTag: 5 }],
+      ['nothing to change', {}],
+      ['only unknown fields', { avatar_url: 'http://evil', isMe: false }],
+    ])('rejects %s with 400 and changes nothing', async (_name, body) => {
+      const alice = await signup('alice');
+      const res = await as(alice).patch('/users/me', body);
+      expect(res.status).toBe(400);
+      expect((await as(alice).get('/users/me')).body).toMatchObject({ username: 'alice', sport: 'Weightlifting', bioTag: 'Tracking workouts' });
+      expect((await as(alice).get('/users/me')).body.avatarUri).toBeNull();
+    });
+
+    test('every listed sport is accepted', async () => {
+      const alice = await signup('alice');
+      for (const sport of (await as(alice).get('/sports')).body) {
+        expect((await as(alice).patch('/users/me', { sport })).status).toBe(200);
+      }
+    });
+  });
+
+  describe('profile pictures', () => {
+    const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+    const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xff, 0xd9]);
+    const upload = (user, body, type = 'image/png') =>
+      request(app).put('/users/me/avatar').set('Authorization', `Bearer ${user.token}`).set('Content-Type', type).send(body);
+    const files = () => (fs.existsSync(UPLOADS) ? fs.readdirSync(UPLOADS) : []);
+    const pathOf = (uri) => new URL(uri).pathname;
+
+    beforeEach(() => fs.rmSync(UPLOADS, { recursive: true, force: true }));
+
+    test('uploading gives the profile a picture address that anyone can load', async () => {
+      const alice = await signup('alice');
+      const res = await upload(alice, PNG);
+      expect(res.status).toBe(200);
+      expect(res.body.avatarUri).toMatch(/^http:\/\/[^/]+\/avatars\/[0-9a-f]{32}\.png$/);
+      expect(files()).toHaveLength(1);
+
+      // no login header at all: a plain <Image> must be able to load it
+      const picture = await request(app).get(pathOf(res.body.avatarUri));
+      expect(picture.status).toBe(200);
+      expect(picture.headers['content-type']).toBe('image/png');
+      expect(picture.headers['x-content-type-options']).toBe('nosniff');
+      expect(picture.headers['cache-control']).toContain('max-age=31536000');
+      expect(picture.body).toEqual(PNG);
+    });
+
+    test('the file type comes from the image bytes, not from what the client claims', async () => {
+      const alice = await signup('alice');
+      const res = await upload(alice, JPG, 'image/png');
+      expect(res.body.avatarUri).toMatch(/\.jpg$/);
+    });
+
+    test('other people see your picture on your profile, in search and in their inbox', async () => {
+      const alice = await signup('alice');
+      const bob = await signup('bob');
+      const { avatarUri } = (await upload(alice, PNG)).body;
+      // Supertest uses a new temporary port for every request, so compare the picture's path, not its host.
+      expect(pathOf((await as(bob).get(`/users/${alice.id}`)).body.avatarUri)).toBe(pathOf(avatarUri));
+      expect(pathOf((await as(bob).get('/users?q=alice')).body[0].avatarUri)).toBe(pathOf(avatarUri));
+      await as(alice).post(`/messages/${bob.id}`, { body: 'hi' });
+      expect(pathOf((await as(bob).get('/conversations')).body[0].avatarUri)).toBe(pathOf(avatarUri));
+    });
+
+    test('a new picture replaces the old one and deletes its file', async () => {
+      const alice = await signup('alice');
+      const first = (await upload(alice, PNG)).body.avatarUri;
+      const second = (await upload(alice, JPG, 'image/jpeg')).body.avatarUri;
+      expect(second).not.toBe(first);
+      expect(files()).toEqual([path.basename(pathOf(second))]);
+      expect((await request(app).get(pathOf(first))).status).toBe(404);
+    });
+
+    test('removing the picture clears it and deletes the file', async () => {
+      const alice = await signup('alice');
+      const { avatarUri } = (await upload(alice, PNG)).body;
+      const res = await as(alice).del('/users/me/avatar');
+      expect(res.status).toBe(200);
+      expect(res.body.avatarUri).toBeNull();
+      expect(files()).toEqual([]);
+      expect((await request(app).get(pathOf(avatarUri))).status).toBe(404);
+      expect((await as(alice).del('/users/me/avatar')).status).toBe(200);
+    });
+
+    test.each([
+      ['a text file claiming to be a png', Buffer.from('just some text, not an image'), 'image/png'],
+      ['an svg (can contain scripts)', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'), 'image/png'],
+      ['a gif', Buffer.from('GIF89a......'), 'image/png'],
+    ])('rejects %s with 415 and stores nothing', async (_name, body, type) => {
+      const alice = await signup('alice');
+      expect((await upload(alice, body, type)).status).toBe(415);
+      expect(files()).toEqual([]);
+      expect((await as(alice).get('/users/me')).body.avatarUri).toBeNull();
+    });
+
+    test.each([
+      ['a content type that is not an image', 'text/plain'],
+      ['an svg content type', 'image/svg+xml'],
+      ['a json body', 'application/json'],
+    ])('rejects %s with 415', async (_name, type) => {
+      const alice = await signup('alice');
+      expect((await upload(alice, type === 'application/json' ? { a: 1 } : PNG, type)).status).toBe(415);
+      expect(files()).toEqual([]);
+    });
+
+    test('rejects an empty upload', async () => {
+      const alice = await signup('alice');
+      expect((await upload(alice, Buffer.alloc(0))).status).toBe(415);
+    });
+
+    test('rejects files over 2 MB with 413', async () => {
+      const alice = await signup('alice');
+      const res = await upload(alice, Buffer.concat([PNG, Buffer.alloc(2 * 1024 * 1024)]));
+      expect(res.status).toBe(413);
+      expect(files()).toEqual([]);
+    });
+
+    test('a file just under the limit is accepted', async () => {
+      const alice = await signup('alice');
+      const res = await upload(alice, Buffer.concat([PNG, Buffer.alloc(2 * 1024 * 1024 - PNG.length - 16)]));
+      expect(res.status).toBe(200);
+    });
+
+    test('you cannot reach other files through the pictures address', async () => {
+      const alice = await signup('alice');
+      await upload(alice, PNG);
+      for (const bad of ['/avatars/..%2Fpackage.json', '/avatars/%2e%2e/package.json', '/avatars/does-not-exist.png', '/avatars/']) {
+        const res = await request(app).get(bad);
+        expect(res.status).toBeGreaterThanOrEqual(400);
+      }
+    });
+
+    test('a Google photo address is shown as-is and is replaced and removed safely', async () => {
+      const alice = await signup('alice');
+      const google = 'https://lh3.googleusercontent.com/a/abc123';
+      await pool.query('UPDATE users SET avatar_url = $1 WHERE id = $2', [google, alice.id]);
+      expect((await as(alice).get('/users/me')).body.avatarUri).toBe(google);
+      const res = await upload(alice, PNG);
+      expect(res.body.avatarUri).toMatch(/\/avatars\//);
+      await as(alice).del('/users/me/avatar');
+      expect((await as(alice).get('/users/me')).body.avatarUri).toBeNull();
+    });
+
+    test("one person's upload never changes another person's picture", async () => {
+      const alice = await signup('alice');
+      const bob = await signup('bob');
+      await upload(alice, PNG);
+      expect((await as(bob).get('/users/me')).body.avatarUri).toBeNull();
+      await as(bob).del('/users/me/avatar');
+      expect((await as(alice).get('/users/me')).body.avatarUri).not.toBeNull();
+      expect(files()).toHaveLength(1);
+    });
+
+    test('uploading needs a login', async () => {
+      const res = await request(app).put('/avatars-nope').set('Content-Type', 'image/png').send(PNG);
+      expect(res.status).toBe(401);
+      const anon = await request(app).put('/users/me/avatar').set('Content-Type', 'image/png').send(PNG);
+      expect(anon.status).toBe(401);
+      expect(files()).toEqual([]);
     });
   });
 

@@ -32,8 +32,21 @@ database, with an option to show mock values instead.
   Settings or from Login.
 - docker-compose runs db, backend and mobile (Expo web) with one command.
 
+### Profile editing and photos
+- Edit your username, sport and about text, and change or remove your profile photo (camera or library,
+  cropped square and shrunk to 400 px). Designs: `profile_own_edit`, `edit_profile`, `change_photo`.
+- Backend: `GET /sports`, `PATCH /users/me`, `PUT`/`DELETE /users/me/avatar`. Uploads are checked by their file
+  bytes (so fake images and SVG are refused), limited to 2 MB, stored on a Docker volume under random names
+  and served publicly by address. Replacing or removing a picture deletes the old file.
+- Decisions made: photos apply immediately while text fields apply on Save; pictures are public by address
+  (an image tag cannot send a login header); removing a photo never falls back to a Google photo.
+
+### Google sign-in is switched off in the app
+The button is commented out in `mobile/Components/Auth/index.tsx` (see the README to turn it back on). The
+backend part and `GoogleButton.tsx` are still in place.
+
 ## How it was checked
-- Backend: 119 Jest tests pass (unit, HTTP, and about 60 against a real Postgres). Every endpoint was
+- Backend: 183 Jest tests pass (unit, HTTP, and about 120 against a real Postgres). Every endpoint was
   also exercised with curl against Postgres in Docker. The tests found two real bugs (whitespace-only
   notes saved as an empty string, and username search order depending on database collation), both fixed.
 - Mobile: `tsc` reports no errors in the new code. In the browser (DB mode) these were confirmed:

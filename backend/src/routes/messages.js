@@ -1,6 +1,7 @@
 const express = require('express');
 const { pool } = require('../db');
 const { HttpError, wrap, parseId } = require('../http');
+const { avatarUrl } = require('../avatars');
 
 const router = express.Router();
 
@@ -30,7 +31,7 @@ router.get(
       rows.map((r) => ({
         userId: String(r.user_id),
         username: r.username,
-        avatarUri: r.avatar_url,
+        avatarUri: avatarUrl(req, r.avatar_url),
         lastMessage: r.body,
         lastAtIso: new Date(r.created_at).toISOString(),
         unread: r.unread,

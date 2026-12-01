@@ -13,6 +13,7 @@ import ExerciseLogs from './Components/ExerciseLogs';
 import AddLog from './Components/AddLog';
 import Calendar from './Components/Calendar';
 import Profile from './Components/Profile';
+import EditProfile from './Components/EditProfile';
 import Messages from './Components/Messages';
 import Chat from './Components/Chat';
 import Explore from './Components/Explore';
@@ -66,6 +67,7 @@ export default function App() {
             <Stack.Screen name="AddLog" component={AddLog} />
             <Stack.Screen name="Calendar" component={Calendar} />
             <Stack.Screen name="Profile" component={Profile} />
+            <Stack.Screen name="EditProfile" component={EditProfile} />
             <Stack.Screen name="Messages" component={Messages} />
             <Stack.Screen name="Chat" component={Chat} />
             <Stack.Screen name="Explore" component={Explore} />
