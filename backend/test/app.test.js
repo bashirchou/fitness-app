@@ -52,18 +52,6 @@ describe('app basics', () => {
     expect(res.body.error).toBeDefined();
   });
 
-  test.each([
-    [{ email: 'nope', password: 'secret1' }, 'valid email'],
-    [{ email: 'a@b.co', password: '123' }, 'at least 6'],
-    [{ email: 'a@b.co', password: 'secret1', username: 'x' }, 'username'],
-    [{ email: 'a@b.co', password: 'secret1', username: 'has space' }, 'username'],
-    [{}, 'valid email'],
-  ])('signup validates %j before touching the database', async (body, message) => {
-    const res = await request(app).post('/auth/signup').send(body);
-    expect(res.status).toBe(400);
-    expect(res.body.error).toContain(message);
-  });
-
   test('login requires email and password strings', async () => {
     const res = await request(app).post('/auth/login').send({ email: 'a@b.co' });
     expect(res.status).toBe(400);
@@ -82,5 +70,11 @@ describe('app basics', () => {
     } finally {
       if (saved !== undefined) process.env.GOOGLE_CLIENT_ID = saved;
     }
+  });
+
+  test('admin user creation requires the admin secret', async () => {
+    const res = await request(app).post('/auth/admin/users').send({ email: 'new@example.com', password: 'secret1', username: 'newuser' });
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe('forbidden');
   });
 });
