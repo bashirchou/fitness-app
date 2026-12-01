@@ -1,0 +1,32 @@
+import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useData } from '../data/context'
+import { Button, Field, Screen } from '../components/UI'
+
+export function AuthPage({ signup = false }: { signup?: boolean }) {
+  const { login, signup: createAccount } = useData()
+  const navigate = useNavigate()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    setError('')
+    if (!/^\S+@\S+\.\S+$/.test(email)) return setError('Enter a valid email')
+    if (password.length < (signup ? 6 : 1)) return setError(signup ? 'Password must be at least 6 characters' : 'Password is required')
+    setBusy(true)
+    try { await (signup ? createAccount(email, password) : login(email, password)); navigate('/menu') }
+    catch (e) { setError(e instanceof Error ? e.message : 'Something went wrong') }
+    finally { setBusy(false) }
+  }
+
+  return <Screen title={signup ? 'Sign up' : 'Login'}><form className="auth-form" onSubmit={submit}>
+    <Field aria-label="Email" placeholder="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+    <Field aria-label="Password" placeholder="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+    {error && <p className="form-error">{error}</p>}
+    <button className="text-action" type="button" onClick={() => navigate(signup ? '/login' : '/signup')}>{signup ? 'Already have account?' : 'Sign up'}</button>
+    <Button variant="light" type="submit" disabled={busy}>{busy ? 'Loading...' : signup ? 'Sign up' : 'Login'}</Button>
+  </form></Screen>
+}

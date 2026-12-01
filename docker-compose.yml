@@ -30,6 +30,13 @@ services:
       - ./mobile:/app
       - /app/node_modules
     depends_on: [backend]
+  webapp:
+    build:
+      context: ./webapp
+      args:
+        VITE_API_URL: http://localhost:8080
+    ports: ["5173:5173"]
+    depends_on: [backend]
 volumes:
   pgdata:
   uploads:

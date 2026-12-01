@@ -6,6 +6,7 @@ lifters' logs and message them. UI specs and mockups are in `figma_models/` (sta
 ```
 backend/   Node.js + Express API + PostgreSQL schema (Dockerized, listens on $PORT)
 mobile/    React Native + Expo app (runs as Expo web in Docker)
+webapp/    Separate React + TypeScript + Vite web app (Dockerized, port 5173)
 figma_models/   Design PNGs and SPECS.md
 docker-compose.yml   Local database + backend + mobile web
 .github/workflows/   CI (backend tests + Docker build)
