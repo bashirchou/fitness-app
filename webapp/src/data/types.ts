@@ -1,0 +1,7 @@
+export type Session = { token: string; user: { id: string; email: string; username: string } };
+export type SetEntry = { setNumber: number; weight: number; reps: number };
+export type LogEntry = { id: string; userId: string; username: string; dateIso: string; exerciseName: string; notes: string | null; sets: SetEntry[] };
+export type Paged<T> = { items: T[]; page: number; pageCount: number };
+export type Profile = { userId: string; username: string; avatarUri: string | null; bioTag: string; sport: string; joinDateIso: string; prs: { bench: number; squat: number; deadlift: number }; followersCount: number; followingCount: number; isFollowing: boolean; isMe: boolean };
+export type Conversation = { userId: string; username: string; avatarUri: string | null; lastMessage: string; lastAtIso: string; unread: number };
+export type Message = { id: string; fromMe: boolean; body: string; createdAtIso: string };

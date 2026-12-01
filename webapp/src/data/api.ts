@@ -1,0 +1,59 @@
+import type { Conversation, LogEntry, Message, Paged, Profile, Session } from './types'
+
+export type DataMode = 'db' | 'mock'
+
+export class ApiClient {
+  private getBaseUrl: () => string
+  private getToken: () => string | null
+
+  constructor(getBaseUrl: () => string, getToken: () => string | null) {
+    this.getBaseUrl = getBaseUrl
+    this.getToken = getToken
+  }
+
+  private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const token = this.getToken()
+    let response: Response
+    try {
+      response = await fetch(this.getBaseUrl() + path, {
+        method,
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      })
+    } catch {
+      throw new Error('Cannot reach the server')
+    }
+    if (response.status === 204) return undefined as T
+    const data = await response.json().catch(() => null)
+    if (!response.ok) throw new Error(data?.error || `Request failed (${response.status})`)
+    return data as T
+  }
+
+  health = () => fetch(`${this.getBaseUrl()}/health`).then((r) => r.ok).catch(() => false)
+  login = (email: string, password: string) => this.request<Session>('POST', '/auth/login', { email, password })
+  signup = (email: string, password: string) => this.request<Session>('POST', '/auth/signup', { email, password })
+  googleLogin = (idToken: string) => this.request<Session>('POST', '/auth/google', { idToken })
+  getExercises = () => this.request<string[]>('GET', '/exercises')
+  getLogDates = (exercise: string | undefined, page: number, userId?: string) => {
+    const params = new URLSearchParams({ page: String(page) })
+    if (exercise) params.set('exercise', exercise)
+    if (userId) params.set('userId', userId)
+    return this.request<Paged<string>>('GET', `/logs/dates?${params}`)
+  }
+  getLogs = (params: Record<string, string | undefined>) => {
+    const query = new URLSearchParams()
+    Object.entries(params).forEach(([key, value]) => value && query.set(key, value))
+    return this.request<LogEntry[]>('GET', `/logs${query.size ? `?${query}` : ''}`)
+  }
+  saveLog = (input: unknown, id?: string) => id ? this.request<LogEntry>('PUT', `/logs/${id}`, input) : this.request<LogEntry>('POST', '/logs', input)
+  deleteLog = (id: string) => this.request<void>('DELETE', `/logs/${id}`)
+  getFeed = (page: number) => this.request<Paged<LogEntry>>('GET', `/feed?page=${page}`)
+  searchUsers = (q: string) => this.request<Array<{ userId: string; username: string; avatarUri: string | null; sport: string }>>('GET', `/users?q=${encodeURIComponent(q)}`)
+  getProfile = (userId?: string) => this.request<Profile>('GET', `/users/${userId || 'me'}`)
+  getSports = () => this.request<string[]>('GET', '/sports')
+  updateProfile = (patch: { username?: string; sport?: string; bioTag?: string }) => this.request<Profile>('PATCH', '/users/me', patch)
+  toggleFollow = (userId: string) => this.request<{ isFollowing: boolean }>('POST', `/users/${userId}/follow`)
+  getConversations = () => this.request<Conversation[]>('GET', '/conversations')
+  getMessages = (userId: string) => this.request<Message[]>('GET', `/messages/${userId}`)
+  sendMessage = (userId: string, body: string) => this.request<Message>('POST', `/messages/${userId}`, { body })
+}

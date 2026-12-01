@@ -1,0 +1,74 @@
+# Backend
+
+The server side of the app. It is a small web server (Node.js + Express) that stores everything in
+a PostgreSQL database and answers requests from the mobile app with JSON.
+
+Think of it as a waiter: the app (the customer) asks for something ("give me my bench logs"), the
+backend checks who is asking, fetches it from the database (the kitchen) and hands it back.
+
+## Folder map
+| Path | What is in it |
+|---|---|
+| `src/` | All the server code. See [src/README.md](src/README.md). |
+| `src/routes/` | One file per group of URLs (auth, logs, users, messages). See [src/routes/README.md](src/routes/README.md). |
+| `test/` | Automated tests. See [test/README.md](test/README.md). |
+| `Dockerfile` | Recipe for packaging the server into a container. |
+| `.dockerignore` | Files the Docker build must skip. |
+| `package.json` | The project's name, scripts and the libraries it depends on. |
+
+## The files in this folder
+
+### `package.json`
+- **Scripts:** `npm start` runs the server, `npm run dev` runs it and restarts when you edit a file,
+  `npm test` runs the tests.
+- **Dependencies:** `express` (web server), `pg` (talks to PostgreSQL) and `google-auth-library` (checks
+  Google sign-in tokens). Only three on purpose.
+- **Dev dependencies:** `jest` (test runner) and `supertest` (lets tests call the server without a network).
+- Anything else you need (password hashing, tokens) comes from Node itself.
+
+### `Dockerfile`
+Builds the image the server runs in:
+1. Start from a small Node 22 image.
+2. Copy `package*.json` first and run `npm ci --omit=dev`. Doing this before copying the code means
+   Docker can reuse the installed libraries when only the code changed.
+3. Copy `src/`, create `/app/uploads` owned by the `node` user (where profile pictures are saved, and where
+   docker-compose attaches the `uploads` volume so they survive rebuilds), run as that unprivileged `node` user
+   (not root), and start `node src/server.js` on port 8080.
+
+### `.dockerignore`
+Tells Docker not to copy `node_modules` (the image installs its own) or any `.env` file (so secrets
+cannot end up inside an image). Tests are not in the image either, because the Dockerfile only copies `src/`.
+
+## Settings (environment variables)
+| Name | Meaning | Where it is set |
+|---|---|---|
+| `DATABASE_URL` | How to connect to Postgres | `docker-compose.yml` |
+| `AUTH_SECRET` | Secret used to sign login tokens. **Required in production.** | `docker-compose.yml` (dev placeholder) |
+| `GOOGLE_CLIENT_ID` | Google OAuth client id(s), comma separated. Empty turns Google sign-in off. | shell, when starting compose |
+| `UPLOAD_DIR` | Folder for uploaded profile pictures (default `./uploads`) | the `Dockerfile` (`/app/uploads`) |
+| `PUBLIC_URL` | Public address of the API, used to build picture links. Default: the address the request came in on. | optional, set when deployed behind a proxy |
+| `SEED_DEMO` | `true` fills an empty database with demo users and logs | `docker-compose.yml` |
+| `PORT` | Port to listen on (default 8080) | optional |
+| `CORS_ORIGIN` | Which website may call the API (default: any) | optional |
+| `TEST_DATABASE_URL` | Database for the integration tests (name must end in `_test`) | you, when testing |
+
+## The API at a glance
+Everything except the first five rows needs a login token (`Authorization: Bearer <token>`).
+
+| Method and URL | What it does |
+|---|---|
+| `GET /health` | Is the server up? |
+| `POST /auth/signup` | Create an account, get a token |
+| `POST /auth/login` | Log in, get a token |
+| `POST /auth/google` | Log in or sign up with a Google ID token |
+| `GET /avatars/<file>` | A profile picture (public, so an image tag can load it) |
+| `GET /exercises` | List of exercise names |
+| `GET /logs` | Logs, filterable by user, exercise, date, date range |
+| `GET /logs/dates` | The dates that have logs (the Logs list), paged, filterable by exercise |
+| `POST /logs`, `PUT /logs/:id`, `DELETE /logs/:id` | Add, edit, delete one of your logs |
+| `GET /feed` | Other lifters' recent logs |
+| `GET /users`, `GET /users/:id` | Search lifters, view a profile (`me` for yourself) |
+| `POST /users/:id/follow` | Follow or unfollow |
+| `GET /sports`, `PATCH /users/me` | Sports list; edit your username, sport and about text |
+| `PUT /users/me/avatar`, `DELETE /users/me/avatar` | Upload (raw jpeg/png/webp, max 2 MB) or remove your profile picture |
+| `GET /conversations`, `GET /messages/:userId`, `POST /messages/:userId` | Inbox, one chat, send a message |

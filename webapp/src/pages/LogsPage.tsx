@@ -1,0 +1,23 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { useData } from '../data/context'
+import { Button, formatDate, Screen } from '../components/UI'
+
+export function LogsPage() {
+  const { api } = useData()
+  const navigate = useNavigate()
+  const [exercise, setExercise] = useState<string | undefined>()
+  const [page, setPage] = useState(1)
+  const [dates, setDates] = useState({ items: [] as string[], page: 1, pageCount: 1 })
+  useEffect(() => { api.getLogDates(exercise, page).then(setDates).catch(() => setDates({ items: [], page: 1, pageCount: 1 })) }, [api, exercise, page])
+  const filters = [['ALL', undefined], ['BENCH', 'Bench Press'], ['SQUAT', 'Squat'], ['DEADLIFT', 'Deadlift']] as const
+
+  return <Screen title="Logs" back action={<Button variant="dark" onClick={() => navigate('/logs/add')}><Plus size={18} /> new</Button>}>
+    <div className="filter-row">{filters.map(([label, value]) => <button key={label} className={`chip ${exercise === value ? 'selected' : ''}`} onClick={() => { setExercise(value); setPage(1) }}>{label}</button>)}</div>
+    <p className="caption">showing: {exercise || 'all'}</p>
+    <div className="log-list">{dates.items.map((date) => <div className="log-row" key={date}><span>{formatDate(date)}</span><Button variant="dark" onClick={() => navigate(`/logs/detail?exercise=${encodeURIComponent(exercise || '')}&date=${date}`)}>open</Button></div>)}</div>
+    {!dates.items.length && <p className="empty">No logged workouts yet.</p>}
+    <div className="bottom-controls"><Button variant="dark" aria-label="Calendar" onClick={() => navigate('/calendar')}><CalendarDays /></Button><span>{dates.page} / {dates.pageCount}</span><div><Button variant="dark" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft /></Button><Button variant="dark" disabled={page >= dates.pageCount} onClick={() => setPage(page + 1)}><ChevronRight /></Button></div></div>
+  </Screen>
+}

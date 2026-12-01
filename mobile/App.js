@@ -3,21 +3,39 @@ import { useFonts } from 'expo-font';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StyleSheet, View } from 'react-native';
+import { DataSourceProvider } from './data/DataSource';
+import { colors } from './theme';
+import Login from './Components/Login';
+import SignUp from './Components/SignUp';
 import Menu from './Components/Menu';
 import Logs from './Components/Logs';
+import ExerciseLogs from './Components/ExerciseLogs';
+import AddLog from './Components/AddLog';
+import Calendar from './Components/Calendar';
 import Profile from './Components/Profile';
+import EditProfile from './Components/EditProfile';
+import Messages from './Components/Messages';
+import Chat from './Components/Chat';
+import Explore from './Components/Explore';
+import Settings from './Components/Settings';
 
 const Stack = createNativeStackNavigator();
 
-const transparentTheme = {
+const theme = {
   dark: true,
   colors: {
-    primary: '#772222',
-    background: 'transparent',
-    card: 'transparent',
-    text: '#ffffff',
+    primary: colors.red,
+    background: colors.background,
+    card: colors.background,
+    text: colors.white,
     border: 'transparent',
-    notification: '#772222',
+    notification: colors.red,
+  },
+  fonts: {
+    regular: { fontFamily: 'Jersey10', fontWeight: '400' },
+    medium: { fontFamily: 'Jersey10', fontWeight: '400' },
+    bold: { fontFamily: 'Jersey10', fontWeight: '400' },
+    heavy: { fontFamily: 'Jersey10', fontWeight: '400' },
   },
 };
 
@@ -31,39 +49,41 @@ export default function App() {
   }
 
   return (
-    <View style={styles.appContainer}>
-      <View style={styles.topBackground} />
+    <DataSourceProvider>
+      <View style={styles.appContainer}>
+        <NavigationContainer theme={theme}>
+          <Stack.Navigator
+            initialRouteName="Login"
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.background },
+            }}
+          >
+            <Stack.Screen name="Login" component={Login} />
+            <Stack.Screen name="SignUp" component={SignUp} />
+            <Stack.Screen name="Menu" component={Menu} />
+            <Stack.Screen name="Logs" component={Logs} />
+            <Stack.Screen name="ExerciseLogs" component={ExerciseLogs} />
+            <Stack.Screen name="AddLog" component={AddLog} />
+            <Stack.Screen name="Calendar" component={Calendar} />
+            <Stack.Screen name="Profile" component={Profile} />
+            <Stack.Screen name="EditProfile" component={EditProfile} />
+            <Stack.Screen name="Messages" component={Messages} />
+            <Stack.Screen name="Chat" component={Chat} />
+            <Stack.Screen name="Explore" component={Explore} />
+            <Stack.Screen name="Settings" component={Settings} />
+          </Stack.Navigator>
+        </NavigationContainer>
 
-      <NavigationContainer theme={transparentTheme}>
-        <Stack.Navigator
-          initialRouteName="Menu"
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: 'transparent' },
-          }}
-        >
-          <Stack.Screen name="Menu" component={Menu} />
-          <Stack.Screen name="Logs" component={Logs} />
-          <Stack.Screen name="Profile" component={Profile} />
-        </Stack.Navigator>
-      </NavigationContainer>
-
-      <StatusBar style="auto" />
-    </View>
+        <StatusBar style="light" />
+      </View>
+    </DataSourceProvider>
   );
 }
 
 const styles = StyleSheet.create({
   appContainer: {
     flex: 1,
-    backgroundColor: '#363636',
-  },
-  topBackground: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: '50%',
-    backgroundColor: '#772222',
+    backgroundColor: colors.background,
   },
 });

@@ -1,0 +1,106 @@
+const express = require('express');
+const { pool } = require('../db');
+const { HttpError, wrap, parsePaging, parseId, isIsoDate } = require('../http');
+const { fetchLogs, validateLogInput, withTransaction, saveLog, removeEmptyWorkouts } = require('../logs-service');
+
+const router = express.Router();
+
+const targetUser = (req) => (req.query.userId && req.query.userId !== 'me' ? parseId(req.query.userId) : req.userId);
+
+router.get(
+  '/exercises',
+  wrap(async (req, res) => {
+    const { rows } = await pool.query('SELECT name FROM exercises ORDER BY id');
+    res.json(rows.map((r) => r.name));
+  }),
+);
+
+router.get(
+  '/logs',
+  wrap(async (req, res) => {
+    const { exercise, date, from, to } = req.query;
+    for (const d of [date, from, to]) if (d !== undefined && !isIsoDate(d)) throw new HttpError(400, 'dates must be YYYY-MM-DD');
+    res.json(await fetchLogs({ userId: targetUser(req), exercise, date, from, to }));
+  }),
+);
+
+router.get(
+  '/logs/dates',
+  wrap(async (req, res) => {
+    const { page, pageSize, offset } = parsePaging(req.query, 6);
+    const userId = targetUser(req);
+    const exercise = req.query.exercise || null;
+    const filter = `FROM workouts w
+      WHERE w.user_id = $1 AND EXISTS (
+        SELECT 1 FROM workout_exercises we JOIN exercises e ON e.id = we.exercise_id
+        WHERE we.workout_id = w.id AND ($2::text IS NULL OR lower(e.name) = lower($2)))`;
+    // The count and the page are independent, so run them at the same time.
+    const [total, { rows }] = await Promise.all([
+      pool.query(`SELECT COUNT(*)::int AS n ${filter}`, [userId, exercise]),
+      pool.query(
+        `SELECT to_char(w.performed_on, 'YYYY-MM-DD') AS date_iso ${filter} ORDER BY w.performed_on DESC LIMIT $3 OFFSET $4`,
+        [userId, exercise, pageSize, offset],
+      ),
+    ]);
+    res.json({ items: rows.map((r) => r.date_iso), page, pageCount: Math.max(1, Math.ceil(total.rows[0].n / pageSize)) });
+  }),
+);
+
+router.post(
+  '/logs',
+  wrap(async (req, res) => {
+    const input = validateLogInput(req.body);
+    const id = await withTransaction((client) => saveLog(client, req.userId, input));
+    res.status(201).json((await fetchLogs({ id }))[0]);
+  }),
+);
+
+async function requireOwnLog(req) {
+  const id = parseId(req.params.id);
+  const { rows } = await pool.query(
+    'SELECT w.user_id FROM workout_exercises we JOIN workouts w ON w.id = we.workout_id WHERE we.id = $1',
+    [id],
+  );
+  if (!rows[0]) throw new HttpError(404, 'log not found');
+  if (rows[0].user_id !== req.userId) throw new HttpError(403, 'not your log');
+  return id;
+}
+
+router.put(
+  '/logs/:id',
+  wrap(async (req, res) => {
+    const id = await requireOwnLog(req);
+    const input = validateLogInput(req.body);
+    await withTransaction((client) => saveLog(client, req.userId, input, id));
+    res.json((await fetchLogs({ id }))[0]);
+  }),
+);
+
+router.delete(
+  '/logs/:id',
+  wrap(async (req, res) => {
+    const id = await requireOwnLog(req);
+    await withTransaction(async (client) => {
+      await client.query('DELETE FROM workout_exercises WHERE id = $1', [id]);
+      await removeEmptyWorkouts(client, req.userId);
+    });
+    res.status(204).end();
+  }),
+);
+
+router.get(
+  '/feed',
+  wrap(async (req, res) => {
+    const { page, pageSize, offset } = parsePaging(req.query, 10);
+    const [total, items] = await Promise.all([
+      pool.query(
+        'SELECT COUNT(*)::int AS n FROM workout_exercises we JOIN workouts w ON w.id = we.workout_id WHERE w.user_id <> $1',
+        [req.userId],
+      ),
+      fetchLogs({ excludeUserId: req.userId, limit: pageSize, offset }),
+    ]);
+    res.json({ items, page, pageCount: Math.max(1, Math.ceil(total.rows[0].n / pageSize)) });
+  }),
+);
+
+module.exports = router;

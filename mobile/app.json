@@ -7,7 +7,14 @@
     "userInterfaceStyle": "light",
     "plugins": [
       "expo-asset",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a profile photo from your library.",
+          "cameraPermission": "Take a profile photo with your camera."
+        }
+      ]
     ]
   }
 }
