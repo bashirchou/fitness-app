@@ -25,6 +25,9 @@ Every code folder has its own README that explains each file in plain English:
 | `mobile/data/` | [mobile/data/README.md](mobile/data/README.md) (database vs mock data) |
 | `mobile/Components/` | [mobile/Components/README.md](mobile/Components/README.md) (each screen) |
 | `mobile/Components/ui/` | [mobile/Components/ui/README.md](mobile/Components/ui/README.md) (buttons, inputs, layout) |
+| `webapp/` | [webapp/README.md](webapp/README.md) (React + TypeScript + Vite web app) |
+| `DEPLOYMENT.md` | [DEPLOYMENT.md](DEPLOYMENT.md) (GCP and managed hosting deployment guide) |
+| `DEPLOYMENT_FREE.md` | [DEPLOYMENT_FREE.md](DEPLOYMENT_FREE.md) (free or $5/month portfolio hosting guide) |
 | `figma_models/` | [figma_models/README.md](figma_models/README.md) (designs and spec) |
 
 The files in the project root:
