@@ -64,9 +64,11 @@ export default function AuthForm({ kind, navigation }: { kind: 'login' | 'signup
         <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" error={errors.email} />
         <Field label="Password" value={password} onChangeText={setPassword} secure error={errors.password} />
 
+        {/* Temporarily hidden: sign-up switch
         <Pressable style={styles.switchRow} onPress={() => navigation.replace(isLogin ? 'SignUp' : 'Login')}>
           <Txt style={styles.link}>{isLogin ? 'Sign up' : 'Already have an account?'}</Txt>
         </Pressable>
+        */}
 
         {formError ? <Txt style={styles.formError}>{formError}</Txt> : null}
         <Button label={isLogin ? 'Login' : 'Sign up'} onPress={submit} loading={busy} />

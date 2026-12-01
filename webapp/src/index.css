@@ -9,7 +9,7 @@ button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:disabled { opacity: .45; cursor: not-allowed; }
 .app-shell { width: min(560px, 100%); min-height: 100vh; margin: 0 auto; background: #3b3b3b; position: relative; }
-.top-banner { height: 110px; background: #b73333; display: grid; place-items: center; position: relative; }
+.top-banner { height: 110px; width: 100vw; background: #982929; display: grid; place-items: center; position: relative; left: 50%; transform: translateX(-50%); }
 .top-banner h1 { margin: 0; font-size: 42px; font-weight: 400; }
 .back-button { position: absolute; left: 18px; top: 34px; width: 42px; height: 42px; border: 0; color: #fff; background: transparent; }
 .banner-action { position: absolute; right: 18px; top: 34px; }

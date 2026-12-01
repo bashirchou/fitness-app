@@ -16,7 +16,9 @@ export default function App() {
   return <BrowserRouter><Routes>
     <Route path="/" element={<Navigate to="/login" replace />} />
     <Route path="/login" element={<AuthPage />} />
+    {/* Temporarily hidden: sign-up route
     <Route path="/signup" element={<AuthPage signup />} />
+    */}
     <Route path="/menu" element={<MenuPage />} />
     <Route path="/logs" element={<LogsPage />} />
     <Route path="/logs/detail" element={<ExerciseLogsPage />} />

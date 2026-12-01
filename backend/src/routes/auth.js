@@ -17,9 +17,12 @@ function validateCredentials({ email, password }) {
   if (typeof password !== 'string' || password.length < 6 || password.length > 200) throw new HttpError(400, 'password must be at least 6 characters');
 }
 
+const SIGN_UP_ENABLED = process.env.SIGN_UP_ENABLED === 'true';
+
 router.post(
   '/signup',
   wrap(async (req, res) => {
+    if (!SIGN_UP_ENABLED) throw new HttpError(403, 'sign up is disabled');
     const body = req.body || {};
     validateCredentials(body);
     const email = body.email.trim().toLowerCase();
