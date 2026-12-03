@@ -196,7 +196,7 @@ describeDb('API with a real database', () => {
     });
 
     test('refuses to merge into a password account that uses the same email, and leaves it untouched', async () => {
-      await request(app).post('/auth/signup').send({ email: 'gina@gmail.com', password: 'secret12', username: 'gina' });
+      const signup = await request(app).post('/auth/signup').send({ email: 'gina@gmail.com', password: 'secret12', username: 'gina' });
       verifyGoogleToken.mockResolvedValue(gina);
       const res = await google();
       expect(res.status).toBe(409);
@@ -204,6 +204,9 @@ describeDb('API with a real database', () => {
       expect(await userCount()).toBe(1);
       const { rows } = await pool.query('SELECT google_sub FROM users');
       expect(rows[0].google_sub).toBeNull();
+
+      // Password login requires confirmation now, so confirm this account first.
+      await pool.query('UPDATE users SET email_confirmed_at = now() WHERE id = $1', [Number(signup.body.user.id)]);
       const login = await request(app).post('/auth/login').send({ email: 'gina@gmail.com', password: 'secret12' });
       expect(login.status).toBe(200);
     });
