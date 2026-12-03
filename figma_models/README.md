@@ -18,7 +18,7 @@ A link to the original Figma design file.
 | `login.png` | Login |
 | `image.png` | Sign up |
 | `logs.png` | Logs: list of dates with `open` buttons, calendar and arrows at the bottom |
-| `bench_logs.png` | Bench Press Logs: cards with date, EDIT and sets |
+| `bench_logs.png` | Date view: date title, `+ new`, and separate exercise cards with EDIT and sets |
 | `profile.png` | Another user's profile: Follow, Message, info rows, PR cards |
 
 ## Proposed designs (generated to match the style)

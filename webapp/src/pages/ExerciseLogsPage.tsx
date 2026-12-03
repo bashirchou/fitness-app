@@ -11,7 +11,25 @@ export function ExerciseLogsPage() {
   const [logs, setLogs] = useState<LogEntry[]>([])
   const exercise = search.get('exercise') || undefined
   const date = search.get('date') || undefined
-  useEffect(() => { api.getLogs({ exercise, date }).then(setLogs).catch(() => setLogs([])) }, [api, exercise, date])
+  const viewedUserId = search.get('userId') || undefined
+  useEffect(() => { api.getLogs({ userId: viewedUserId, exercise, date }).then(setLogs).catch(() => setLogs([])) }, [api, viewedUserId, exercise, date])
 
-  return <Screen title={exercise ? `${exercise} Logs` : 'Logs'} back><div className="workout-list">{logs.map((log) => <article className="workout-card" key={log.id}><div className="card-head"><span>{formatDate(log.dateIso)}</span>{log.userId === session?.user.id && <Button variant="dark" onClick={() => navigate(`/logs/add?id=${log.id}&exercise=${encodeURIComponent(log.exerciseName)}&date=${log.dateIso}`)}>EDIT</Button>}</div>{log.sets.map((set) => <div className="set-row" key={set.setNumber}><b>Set {set.setNumber}</b><span>{set.weight} x {set.reps}</span></div>)}</article>)}</div></Screen>
+  const title = date ? formatDate(date) : exercise ? `${exercise} Logs` : 'Logs'
+  const isOwnPage = !viewedUserId || viewedUserId === 'me'
+
+  return <Screen
+    title={title}
+    back
+    action={isOwnPage && date ? <Button variant="dark" onClick={() => navigate(`/logs/add?date=${date}`)}>+ new</Button> : undefined}
+  >
+    <div className="workout-list">
+      {logs.map((log) => <article className="workout-card" key={log.id}>
+        <div className="card-head">
+          <b>{log.exerciseName}</b>
+          {log.userId === session?.user.id && <Button variant="dark" onClick={() => navigate(`/logs/add?id=${log.id}&exercise=${encodeURIComponent(log.exerciseName)}&date=${log.dateIso}`)}>EDIT</Button>}
+        </div>
+        {log.sets.map((set) => <div className="set-row" key={set.setNumber}><b>Set {set.setNumber}</b><span>{set.weight} x {set.reps}</span></div>)}
+      </article>)}
+    </div>
+  </Screen>
 }

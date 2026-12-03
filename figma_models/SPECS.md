@@ -182,28 +182,28 @@ Explore and Profile omit it, but it is needed because the stack has no native he
 - Loading list
 - Row press feedback
 
-## 4.4 Bench Press Logs Screen (bench_logs.png)
+## 4.4 Date Exercise Logs Screen (bench_logs.png)
 
 ### Structure
 - Top red header strip.
-- Title centered: Bench Press Logs.
-- Repeating workout cards.
-- Per card:
-  - Top row:
-    - Left date in red
-    - Right dark button: EDIT
-  - Body rows:
-    - Set 1 with value (example: 275 x 3)
-    - Set 2 with value
-    - Set 3 with value
+- Banner title: the selected date, for example "November 25 2026".
+- Right-side dark `+ new` button.
+- A separate light card for each exercise logged on that date.
+- Per exercise card:
+  - Exercise name at the top-left.
+  - Dark `EDIT` button at the top-right.
+  - Set rows underneath, for example `Set 1`, `275 x 3`.
 
 ### Behavior
-- EDIT opens editable mode or dedicated edit screen for selected entry.
+- The title is the date, not an exercise name.
+- Each card represents one exercise log, allowing multiple exercises such as Bench Press and Squat to appear on the same date.
+- `+ new` opens Add Log with this date preselected.
+- `EDIT` opens the selected exercise log in edit mode.
 - Card list is scrollable.
-- Values should support variable set counts (not hardcoded to 3 in data model).
+- Set counts are variable and are not hardcoded.
 
 ### States
-- Populated list
+- Populated date with multiple exercises
 - Empty state (no logs)
 - Edit action in progress
 
@@ -242,9 +242,10 @@ Explore and Profile omit it, but it is needed because the stack has no native he
 
 ## 4.7 Exercise Logs View (bench_logs.png)
 - Route params: userId (default: me), exercise (optional), date (optional).
-- Title: <exercise> Logs when exercise is set, otherwise Logs.
-- Card per log (date in red, set rows). EDIT button shown only for own logs.
-- date param limits to that date; no date param shows every date for that lift (newest first).
+- When `date` is set, the title is the formatted date and the page shows each exercise as an individual card.
+- Without `date`, the title is `<exercise> Logs` and cards can retain an exercise name or date context as applicable.
+- Each exercise card contains its name, set rows, and EDIT for own logs.
+- An own-log date view includes a right-side `+ new` button that opens Add Log with the date preset.
 
 ## 4.8 Add Log View (add_log.png)
 - Back arrow in banner. Title: Add Log (Edit Log in edit mode).
