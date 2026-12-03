@@ -36,8 +36,13 @@ export default function AuthForm({ kind, navigation }: { kind: 'login' | 'signup
 
     setBusy(true);
     try {
-      await (isLogin ? login : signup)(email.trim(), password);
-      navigation.reset({ index: 0, routes: [{ name: 'Menu' }] });
+      if (isLogin) {
+        await login(email.trim(), password);
+        navigation.reset({ index: 0, routes: [{ name: 'Menu' }] });
+      } else {
+        setFormNotice(await signup(email.trim(), password));
+        setPassword('');
+      }
     } catch (e) {
       setFormError((e as Error).message);
     } finally {

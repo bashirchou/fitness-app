@@ -70,8 +70,9 @@ export const LOG_FILTERS: { label: string; exercise?: string }[] = [
 export interface Api {
   health(): Promise<boolean>;
   login(email: string, password: string): Promise<Session>;
-  signup(email: string, password: string): Promise<Session>;
+  signup(email: string, password: string): Promise<BasicOk>;
   forgotPassword(email: string): Promise<BasicOk>;
+  resendConfirmation(email: string): Promise<BasicOk>;
   resetPassword(token: string, password: string): Promise<BasicOk>;
   confirmEmail(token: string): Promise<BasicOk>;
   googleLogin(idToken: string): Promise<Session>;

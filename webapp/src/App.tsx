@@ -2,6 +2,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import './App.css'
 import { AuthPage } from './pages/AuthPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
+import { ConfirmEmailPage } from './pages/ConfirmEmailPage'
+import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { MenuPage } from './pages/MenuPage'
 import { LogsPage } from './pages/LogsPage'
 import { ExerciseLogsPage } from './pages/ExerciseLogsPage'
@@ -32,6 +34,8 @@ export default function App() {
     <Route path="/login" element={<LoginRoute />} />
     <Route path="/signup" element={<AuthPage signup />} />
     <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+    <Route path="/confirm-email" element={<ConfirmEmailPage />} />
+    <Route path="/reset-password" element={<ResetPasswordPage />} />
     <Route path="/menu" element={<ProtectedRoute><MenuPage /></ProtectedRoute>} />
     <Route path="/logs" element={<ProtectedRoute><LogsPage /></ProtectedRoute>} />
     <Route path="/logs/detail" element={<ProtectedRoute><ExerciseLogsPage /></ProtectedRoute>} />

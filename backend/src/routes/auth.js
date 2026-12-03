@@ -14,6 +14,10 @@ const RESET_COOLDOWN_MINUTES = 10;
 const RESET_DAILY_LIMIT = 5;
 const FORGOT_IP_PER_MINUTE_LIMIT = 5;
 const FORGOT_IP_PER_HOUR_LIMIT = 30;
+const VERIFY_COOLDOWN_MINUTES = 2;
+const VERIFY_DAILY_LIMIT = 10;
+const VERIFY_IP_PER_MINUTE_LIMIT = 5;
+const VERIFY_IP_PER_HOUR_LIMIT = 30;
 
 const publicUser = (row) => ({ id: String(row.id), email: row.email, username: row.username });
 
@@ -39,17 +43,21 @@ function clientIp(req) {
 }
 
 async function shouldThrottleForgotByIp(ip) {
+  return shouldThrottleByIp('forgot_password', ip, FORGOT_IP_PER_MINUTE_LIMIT, FORGOT_IP_PER_HOUR_LIMIT);
+}
+
+async function shouldThrottleByIp(eventType, ip, perMinuteLimit, perHourLimit) {
   const { rows } = await pool.query(
     `SELECT
        COUNT(*) FILTER (WHERE created_at >= now() - interval '1 minute')::int AS m1,
        COUNT(*) FILTER (WHERE created_at >= now() - interval '1 hour')::int AS h1
      FROM auth_request_events
-     WHERE event_type = 'forgot_password' AND ip_addr = $1`,
-    [ip],
+     WHERE event_type = $1 AND ip_addr = $2`,
+    [eventType, ip],
   );
   const m1 = rows[0] ? rows[0].m1 : 0;
   const h1 = rows[0] ? rows[0].h1 : 0;
-  return m1 >= FORGOT_IP_PER_MINUTE_LIMIT || h1 >= FORGOT_IP_PER_HOUR_LIMIT;
+  return m1 >= perMinuteLimit || h1 >= perHourLimit;
 }
 
 async function canSendAnotherReset(userId) {
@@ -66,22 +74,27 @@ async function canSendAnotherReset(userId) {
   return recent === 0 && daily < RESET_DAILY_LIMIT;
 }
 
+async function canSendAnotherVerification(userId) {
+  const { rows } = await pool.query(
+    `SELECT
+       COUNT(*) FILTER (WHERE created_at >= now() - ($2 || ' minutes')::interval)::int AS recent,
+       COUNT(*) FILTER (WHERE created_at >= now() - interval '24 hours')::int AS daily
+     FROM email_verification_tokens
+     WHERE user_id = $1`,
+    [userId, VERIFY_COOLDOWN_MINUTES],
+  );
+  const recent = rows[0] ? rows[0].recent : 0;
+  const daily = rows[0] ? rows[0].daily : 0;
+  return recent === 0 && daily < VERIFY_DAILY_LIMIT;
+}
+
 async function createEmailVerificationToken(client, userId) {
   const { rows: userRows } = await client.query('SELECT email_confirmed_at FROM users WHERE id = $1 FOR UPDATE', [userId]);
   if (userRows[0] && userRows[0].email_confirmed_at) return null;
 
-  const { rows: existingRows } = await client.query(
-    `SELECT id
-     FROM email_verification_tokens
-     WHERE user_id = $1 AND used_at IS NULL AND expires_at > now()
-     ORDER BY created_at DESC
-     LIMIT 1`,
-    [userId],
-  );
-  if (existingRows[0]) return null;
-
   const rawToken = randomToken();
   const tokenHash = hashOpaqueToken(rawToken);
+  await client.query('UPDATE email_verification_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL', [userId]);
   await client.query(
     `INSERT INTO email_verification_tokens (user_id, token_hash, expires_at)
      VALUES ($1, $2, now() + ($3 || ' hours')::interval)`,
@@ -93,6 +106,27 @@ async function createEmailVerificationToken(client, userId) {
 function validateCredentials({ email, password }) {
   if (typeof email !== 'string' || !EMAIL_RE.test(email) || email.length > 254) throw new HttpError(400, 'valid email required');
   if (typeof password !== 'string' || password.length < 6 || password.length > 200) throw new HttpError(400, 'password must be at least 6 characters');
+}
+
+async function issueVerificationEmail(userId, email) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const verifyToken = await createEmailVerificationToken(client, userId);
+    await client.query('COMMIT');
+    if (!verifyToken) return false;
+    try {
+      await sendSignupConfirmationEmail({ to: email, token: verifyToken });
+    } catch (mailErr) {
+      console.error('signup confirmation email failed', mailErr);
+    }
+    return true;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 const SIGN_UP_ENABLED = process.env.SIGN_UP_ENABLED === 'true';
@@ -127,19 +161,12 @@ router.post(
           'INSERT INTO users (email, username, password_hash) VALUES ($1, $2, $3) RETURNING id, email, username',
           [email, candidate, hash],
         );
-        // Sign-up confirmation is backend-only for now: no UI is required to send this email.
-        try {
-          const client = await pool.connect();
-          try {
-            const verifyToken = await createEmailVerificationToken(client, rows[0].id);
-            if (verifyToken) await sendSignupConfirmationEmail({ to: rows[0].email, token: verifyToken });
-          } finally {
-            client.release();
-          }
-        } catch (mailErr) {
-          console.error('signup confirmation email failed', mailErr);
-        }
-        return res.status(201).json({ token: signToken(rows[0].id), user: publicUser(rows[0]) });
+        await issueVerificationEmail(rows[0].id, rows[0].email);
+        return res.status(201).json({
+          ok: true,
+          user: publicUser(rows[0]),
+          message: 'Account created. Please confirm your email before logging in.',
+        });
       } catch (err) {
         if (err.code !== '23505') throw err;
         const usernameClash = String(err.constraint).includes('username');
@@ -147,6 +174,35 @@ router.post(
       }
     }
     throw new HttpError(409, 'could not pick a username, please provide one');
+  }),
+);
+
+router.post(
+  '/resend-confirmation',
+  wrap(async (req, res) => {
+    const ip = clientIp(req);
+    await pool.query('INSERT INTO auth_request_events (event_type, ip_addr) VALUES ($1, $2)', ['resend_confirmation', ip]);
+    if (await shouldThrottleByIp('resend_confirmation', ip, VERIFY_IP_PER_MINUTE_LIMIT, VERIFY_IP_PER_HOUR_LIMIT)) {
+      return res.status(429).json({ error: 'too many verification requests, try again later' });
+    }
+
+    const body = req.body || {};
+    if (typeof body.email !== 'string' || !EMAIL_RE.test(body.email) || body.email.length > 254) {
+      throw new HttpError(400, 'valid email required');
+    }
+    const email = body.email.trim().toLowerCase();
+    const { rows } = await pool.query('SELECT id, email, email_confirmed_at FROM users WHERE email = $1 AND password_hash IS NOT NULL', [email]);
+
+    if (rows[0] && !rows[0].email_confirmed_at) {
+      if (await canSendAnotherVerification(rows[0].id)) {
+        await issueVerificationEmail(rows[0].id, rows[0].email);
+      }
+    } else {
+      // Keep timing roughly consistent even when the email does not exist.
+      hashOpaqueToken(randomToken());
+    }
+
+    res.json({ ok: true, message: 'If this account is pending verification, we sent a confirmation email.' });
   }),
 );
 
@@ -274,11 +330,20 @@ router.post(
   wrap(async (req, res) => {
     const { email, password } = req.body || {};
     if (typeof email !== 'string' || typeof password !== 'string') throw new HttpError(400, 'email and password required');
-    const { rows } = await pool.query('SELECT id, email, username, password_hash FROM users WHERE email = $1', [email.trim().toLowerCase()]);
+    const normalizedEmail = email.trim().toLowerCase();
+    const { rows } = await pool.query('SELECT id, email, username, password_hash, email_confirmed_at FROM users WHERE email = $1', [normalizedEmail]);
     // Unknown emails still pay for one hash check, so response time does not reveal which emails exist.
     // Google-only accounts have no password hash; they also get the dummy check so nothing differs in timing.
     const passwordOk = await verifyPassword(password, (rows[0] && rows[0].password_hash) || (await getDummyHash()));
     if (!rows[0] || !passwordOk) throw new HttpError(401, 'invalid email or password');
+    if (!rows[0].email_confirmed_at) {
+      const ip = clientIp(req);
+      await pool.query('INSERT INTO auth_request_events (event_type, ip_addr) VALUES ($1, $2)', ['resend_confirmation', ip]);
+      if (!(await shouldThrottleByIp('resend_confirmation', ip, VERIFY_IP_PER_MINUTE_LIMIT, VERIFY_IP_PER_HOUR_LIMIT)) && (await canSendAnotherVerification(rows[0].id))) {
+        await issueVerificationEmail(rows[0].id, rows[0].email);
+      }
+      throw new HttpError(403, 'please confirm your email before logging in');
+    }
     res.json({ token: signToken(rows[0].id), user: publicUser(rows[0]) });
   }),
 );

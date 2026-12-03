@@ -15,6 +15,7 @@ The backend implements these endpoints:
 - POST /auth/forgot-password
 - POST /auth/reset-password
 - POST /auth/confirm-email
+- POST /auth/resend-confirmation
 
 Email delivery is handled by Resend through backend/src/email.js.
 
@@ -144,7 +145,8 @@ The confirmation link includes token in query string:
 
 - /confirm-email?token=...
 
-Current flow is backend-ready; frontend can call confirm endpoint directly with that token.
+Current flow is implemented end-to-end. The web app has a dedicated `/confirm-email` page that reads the
+token and posts it to the backend.
 
 Expected API call:
 
@@ -190,36 +192,57 @@ When user signs up via POST /auth/signup:
 2. Backend generates email verification token.
 3. Token hash stored in email_verification_tokens with 24-hour expiry.
 4. Confirmation email is sent asynchronously (errors are logged, signup still succeeds).
+5. Account remains pending (`email_confirmed_at` is null), so password login is blocked.
 
 This keeps signup UX responsive while still enabling verification flow.
 
-Guardrails:
+Login behavior:
 
-- If account is already confirmed, backend does not create/send another confirmation token.
-- If an unexpired unused verification token already exists, backend does not create/send another one.
+- POST /auth/login now checks `email_confirmed_at`.
+- If credentials are correct but the account is still pending, backend returns HTTP 403 with
+  `please confirm your email before logging in`.
 
-## 5) Token Design and Safety
+## 5) Resend Confirmation (Pending Accounts)
+
+Endpoint:
+
+- POST /auth/resend-confirmation
+- body: { email }
+
+Processing:
+
+1. Validate email format.
+2. Record request event by client IP (`resend_confirmation`).
+3. Enforce resend IP limits:
+  - 5 requests per minute per IP
+  - 30 requests per hour per IP
+4. If account exists and is still unconfirmed, enforce per-account resend controls:
+  - cooldown: 1 resend per 2 minutes
+  - daily cap: 10 resends per 24 hours
+5. If allowed, invalidate older unused verification tokens and issue/send a new one.
+6. Return generic success either way to avoid account enumeration.
+
+## 6) Token Design and Safety
 
 - Raw tokens are random 32-byte values encoded as base64url.
 - Stored value is SHA-256 hash of token plus AUTH_SECRET context.
 - DB never stores raw token.
 - Token checks and state updates occur in transactions with row-level lock on selected token.
 - Expiry and single-use checks are enforced at backend, not frontend.
+- New verification sends invalidate prior unused verification tokens for the same user.
 
-## 6) Current Frontend Status
+## 7) Current Frontend Status
 
 Implemented now:
 
 - Forgot password trigger button in web and mobile login.
 - API wiring for forgot/reset/confirm in web/mobile data clients.
+- API wiring for resend confirmation endpoint.
 - Signup confirmation status is backend-driven via users.email_confirmed_at.
+- Web routes for `/confirm-email` and `/reset-password` are implemented.
+- Signup no longer auto-logs in users; UI shows confirmation notice.
 
-Still optional to add (UX layer):
-
-- Dedicated reset password form page that reads token from URL and posts new password.
-- Dedicated confirm-email screen that posts token and renders success/failure message.
-
-## 7) Files to Review
+## 8) Files to Review
 
 - backend/src/routes/auth.js
 - backend/src/email.js

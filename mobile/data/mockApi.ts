@@ -110,8 +110,9 @@ export function createMockApi(): Api {
   const api: Api = {
     health: async () => true,
     login: async (email) => session(email),
-    signup: async (email) => session(email),
+    signup: async () => ({ ok: true, message: 'Account created. Please confirm your email before logging in.' }),
     forgotPassword: async () => ({ ok: true, message: 'If an account exists for this email, we sent reset instructions.' }),
+    resendConfirmation: async () => ({ ok: true, message: 'If this account is pending verification, we sent a confirmation email.' }),
     resetPassword: async () => ({ ok: true }),
     confirmEmail: async () => ({ ok: true }),
     googleLogin: async () => session(''),

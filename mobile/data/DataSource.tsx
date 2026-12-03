@@ -9,8 +9,9 @@ type DataSourceValue = {
   api: Api;
   session: Session | null;
   login: (email: string, password: string) => Promise<void>;
-  signup: (email: string, password: string) => Promise<void>;
+  signup: (email: string, password: string) => Promise<string>;
   forgotPassword: (email: string) => Promise<string>;
+  resendConfirmation: (email: string) => Promise<string>;
   loginWithGoogle: (idToken: string) => Promise<void>;
   logout: () => void;
   apiUrl: string;
@@ -61,8 +62,9 @@ export function DataSourceProvider({ children }: { children: React.ReactNode }) 
       api,
       session,
       login: async (email, password) => start(await api.login(email, password)),
-      signup: async (email, password) => start(await api.signup(email, password)),
+      signup: async (email, password) => (await api.signup(email, password)).message || 'Account created. Please confirm your email before logging in.',
       forgotPassword: async (email) => (await api.forgotPassword(email)).message || 'If an account exists for this email, we sent reset instructions.',
+      resendConfirmation: async (email) => (await api.resendConfirmation(email)).message || 'If this account is pending verification, we sent a confirmation email.',
       loginWithGoogle: async (idToken) => start(await api.googleLogin(idToken)),
       logout,
       apiUrl,

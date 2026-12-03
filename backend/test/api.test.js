@@ -43,7 +43,10 @@ const as = (user) => {
 async function signup(name) {
   const res = await request(app).post('/auth/signup').send({ email: `${name}@example.com`, password: 'secret12', username: name });
   expect(res.status).toBe(201);
-  return { name, token: res.body.token, id: res.body.user.id };
+  await pool.query('UPDATE users SET email_confirmed_at = now() WHERE id = $1', [Number(res.body.user.id)]);
+  const login = await request(app).post('/auth/login').send({ email: `${name}@example.com`, password: 'secret12' });
+  expect(login.status).toBe(200);
+  return { name, token: login.body.token, id: res.body.user.id };
 }
 
 const bench = (date, sets = [{ weight: 225, reps: 5 }]) => ({ exercise: 'Bench Press', date, sets });
@@ -65,11 +68,19 @@ describeDb('API with a real database', () => {
   });
 
   describe('auth', () => {
-    test('signup returns a token and the new user, and the token works', async () => {
+    test('signup creates a pending account and login is blocked until email is confirmed', async () => {
       const res = await request(app).post('/auth/signup').send({ email: 'Alice@Example.com', password: 'secret12', username: 'alice' });
       expect(res.status).toBe(201);
+      expect(res.body.ok).toBe(true);
       expect(res.body.user).toEqual({ id: expect.any(String), email: 'alice@example.com', username: 'alice' });
-      const me = await request(app).get('/users/me').set('Authorization', `Bearer ${res.body.token}`);
+      const blocked = await request(app).post('/auth/login').send({ email: 'alice@example.com', password: 'secret12' });
+      expect(blocked.status).toBe(403);
+      expect(blocked.body.error).toBe('please confirm your email before logging in');
+
+      await pool.query('UPDATE users SET email_confirmed_at = now() WHERE email = $1', ['alice@example.com']);
+      const login = await request(app).post('/auth/login').send({ email: 'alice@example.com', password: 'secret12' });
+      expect(login.status).toBe(200);
+      const me = await request(app).get('/users/me').set('Authorization', `Bearer ${login.body.token}`);
       expect(me.status).toBe(200);
       expect(me.body.username).toBe('alice');
     });
@@ -102,10 +113,21 @@ describeDb('API with a real database', () => {
     });
 
     test('login works with any email casing', async () => {
-      await signup('alice');
-      const res = await request(app).post('/auth/login').send({ email: ' ALICE@example.com ', password: 'secret12' });
-      expect(res.status).toBe(200);
-      expect(res.body.token).toEqual(expect.any(String));
+      const signupRes = await request(app).post('/auth/signup').send({ email: 'alice@example.com', password: 'secret12', username: 'alice' });
+      await pool.query('UPDATE users SET email_confirmed_at = now() WHERE id = $1', [Number(signupRes.body.user.id)]);
+      const loginRes = await request(app).post('/auth/login').send({ email: ' ALICE@example.com ', password: 'secret12' });
+      expect(loginRes.status).toBe(200);
+      expect(loginRes.body.token).toEqual(expect.any(String));
+    });
+
+    test('resend-confirmation accepts pending accounts and always replies with a generic success payload', async () => {
+      await request(app).post('/auth/signup').send({ email: 'alice@example.com', password: 'secret12', username: 'alice' });
+      const known = await request(app).post('/auth/resend-confirmation').send({ email: 'alice@example.com' });
+      const unknown = await request(app).post('/auth/resend-confirmation').send({ email: 'ghost@example.com' });
+      expect(known.status).toBe(200);
+      expect(unknown.status).toBe(200);
+      expect(known.body.ok).toBe(true);
+      expect(unknown.body.ok).toBe(true);
     });
 
     test('wrong password and unknown email both give the same 401', async () => {

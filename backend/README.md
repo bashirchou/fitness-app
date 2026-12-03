@@ -81,6 +81,12 @@ This backend includes two layers:
    - IP throttle: 5/minute and 30/hour.
    - Per-account cooldown: one reset email per 10 minutes.
    - Per-account daily cap: 5 reset emails per 24 hours.
+3. Email verification resend controls:
+   - Password login is blocked until `email_confirmed_at` is set.
+   - Pending users can request/resend confirmation emails.
+   - Resend IP throttle: 5/minute and 30/hour.
+   - Per-account resend cooldown: one verification email per 2 minutes.
+   - Per-account resend daily cap: 10 verification emails per 24 hours.
 
 ## The API at a glance
 Everything except the first five rows needs a login token (`Authorization: Bearer <token>`).
@@ -88,8 +94,9 @@ Everything except the first five rows needs a login token (`Authorization: Beare
 | Method and URL | What it does |
 |---|---|
 | `GET /health` | Is the server up? |
-| `POST /auth/signup` | Create an account, get a token |
-| `POST /auth/login` | Log in, get a token |
+| `POST /auth/signup` | Create a pending account and send confirmation email |
+| `POST /auth/login` | Log in with email/password (only after email confirmation) |
+| `POST /auth/resend-confirmation` | Resend confirmation email for pending accounts (rate-limited) |
 | `POST /auth/google` | Log in or sign up with a Google ID token |
 | `GET /avatars/<file>` | A profile picture (public, so an image tag can load it) |
 | `GET /exercises` | List of exercise names |

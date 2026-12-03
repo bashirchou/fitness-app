@@ -31,9 +31,10 @@ export class ApiClient {
 
   health = () => fetch(`${this.getBaseUrl()}/health`).then((r) => r.ok).catch(() => false)
   login = (email: string, password: string) => this.request<Session>('POST', '/auth/login', { email, password })
-  signup = (email: string, password: string) => this.request<Session>('POST', '/auth/signup', { email, password })
+  signup = (email: string, password: string) => this.request<BasicOk>('POST', '/auth/signup', { email, password })
   googleLogin = (idToken: string) => this.request<Session>('POST', '/auth/google', { idToken })
   forgotPassword = (email: string) => this.request<BasicOk>('POST', '/auth/forgot-password', { email })
+  resendConfirmation = (email: string) => this.request<BasicOk>('POST', '/auth/resend-confirmation', { email })
   resetPassword = (token: string, password: string) => this.request<BasicOk>('POST', '/auth/reset-password', { token, password })
   confirmEmail = (token: string) => this.request<BasicOk>('POST', '/auth/confirm-email', { token })
   getExercises = () => this.request<string[]>('GET', '/exercises')

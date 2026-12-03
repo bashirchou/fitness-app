@@ -1,4 +1,4 @@
-import { Api, Session } from './types';
+import { Api, BasicOk, Session } from './types';
 
 function query(params: Record<string, string | number | undefined>): string {
   const p = new URLSearchParams();
@@ -45,8 +45,9 @@ export function createHttpApi(getBaseUrl: () => string, getToken: () => string |
       }
     },
     login: (email, password) => post<Session>('/auth/login', { email, password }),
-    signup: (email, password) => post<Session>('/auth/signup', { email, password }),
+    signup: (email, password) => post<BasicOk>('/auth/signup', { email, password }),
     forgotPassword: (email) => post('/auth/forgot-password', { email }),
+    resendConfirmation: (email) => post('/auth/resend-confirmation', { email }),
     resetPassword: (token, password) => post('/auth/reset-password', { token, password }),
     confirmEmail: (token) => post('/auth/confirm-email', { token }),
     googleLogin: (idToken) => post<Session>('/auth/google', { idToken }),
