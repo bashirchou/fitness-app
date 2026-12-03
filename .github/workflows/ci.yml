@@ -35,4 +35,5 @@ jobs:
       - run: npm test
         env:
           TEST_DATABASE_URL: postgres://fitness:fitness@localhost:5432/fitness_test
+          SIGN_UP_ENABLED: "true"
       - run: docker build -t fitness-backend .

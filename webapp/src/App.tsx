@@ -18,6 +18,11 @@ function LoginRoute() {
   return session ? <Navigate to="/menu" replace /> : <AuthPage />
 }
 
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { session } = useData()
+  return session ? children : <Navigate to="/login" replace />
+}
+
 export default function App() {
   const { session } = useData()
 
@@ -27,16 +32,16 @@ export default function App() {
     {/* Temporarily hidden: sign-up route
     <Route path="/signup" element={<AuthPage signup />} />
     */}
-    <Route path="/menu" element={<MenuPage />} />
-    <Route path="/logs" element={<LogsPage />} />
-    <Route path="/logs/detail" element={<ExerciseLogsPage />} />
-    <Route path="/logs/add" element={<AddLogPage />} />
-    <Route path="/calendar" element={<CalendarPage />} />
-    <Route path="/profile" element={<ProfilePage />} />
-    <Route path="/profile/:userId" element={<ProfilePage />} />
-    <Route path="/explore" element={<ExplorePage />} />
-    <Route path="/messages" element={<MessagesPage />} />
-    <Route path="/chat/:userId" element={<ChatPage />} />
-    <Route path="/settings" element={<SettingsPage />} />
+    <Route path="/menu" element={<ProtectedRoute><MenuPage /></ProtectedRoute>} />
+    <Route path="/logs" element={<ProtectedRoute><LogsPage /></ProtectedRoute>} />
+    <Route path="/logs/detail" element={<ProtectedRoute><ExerciseLogsPage /></ProtectedRoute>} />
+    <Route path="/logs/add" element={<ProtectedRoute><AddLogPage /></ProtectedRoute>} />
+    <Route path="/calendar" element={<ProtectedRoute><CalendarPage /></ProtectedRoute>} />
+    <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+    <Route path="/profile/:userId" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+    <Route path="/explore" element={<ProtectedRoute><ExplorePage /></ProtectedRoute>} />
+    <Route path="/messages" element={<ProtectedRoute><MessagesPage /></ProtectedRoute>} />
+    <Route path="/chat/:userId" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />
+    <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
   </Routes></BrowserRouter>
 }
