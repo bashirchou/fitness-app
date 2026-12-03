@@ -11,11 +11,19 @@ import { MessagesPage } from './pages/MessagesPage'
 import { ChatPage } from './pages/ChatPage'
 import { CalendarPage } from './pages/CalendarPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { useData } from './data/context'
+
+function LoginRoute() {
+  const { session } = useData()
+  return session ? <Navigate to="/menu" replace /> : <AuthPage />
+}
 
 export default function App() {
+  const { session } = useData()
+
   return <BrowserRouter><Routes>
-    <Route path="/" element={<Navigate to="/login" replace />} />
-    <Route path="/login" element={<AuthPage />} />
+    <Route path="/" element={<Navigate to={session ? '/menu' : '/login'} replace />} />
+    <Route path="/login" element={<LoginRoute />} />
     {/* Temporarily hidden: sign-up route
     <Route path="/signup" element={<AuthPage signup />} />
     */}
