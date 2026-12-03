@@ -14,6 +14,7 @@ services:
       DATABASE_URL: postgres://fitness:fitness@db:5432/fitness
       AUTH_SECRET: dev-only-change-me
       SEED_DEMO: "true"
+      SIGN_UP_ENABLED: "true"
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     depends_on: [db]
     volumes:

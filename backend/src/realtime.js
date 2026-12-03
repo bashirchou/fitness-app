@@ -16,7 +16,7 @@ function removeConnection(userId, socket) {
 }
 
 function sendToUser(userId, payload) {
-  const sockets = connections.get(userId);
+  const sockets = connections.get(String(userId));
   if (!sockets) return;
   const data = JSON.stringify(payload);
   for (const socket of sockets) {
