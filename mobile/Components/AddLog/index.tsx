@@ -58,6 +58,29 @@ export default function AddLog({ navigation, route }: any) {
     }
   };
 
+  const saveAndAddAnother = async () => {
+    if (isEdit) return;
+    const parsed = sets.map((s) => ({ weight: Number(s.weight), reps: Number(s.reps) }));
+    const valid = parsed.every((s) => s.weight > 0 && s.weight <= 2000 && Number.isInteger(s.reps) && s.reps > 0);
+    setFormError(undefined);
+    if (!valid) {
+      setSetsError("every set needs a weight above 0 and a whole number of reps");
+      return;
+    }
+    setSetsError(undefined);
+    setBusy(true);
+    try {
+      await api.saveLog({ exercise, date, notes: notes.trim() || null, sets: parsed });
+      setExercise("Bench Press");
+      setSets([{ weight: "", reps: "" }]);
+      setNotes("");
+      setBusy(false);
+    } catch (e) {
+      setFormError((e as Error).message);
+      setBusy(false);
+    }
+  };
+
   const remove = async () => {
     if (!log) return;
     if (!confirmDelete) {
@@ -127,6 +150,15 @@ export default function AddLog({ navigation, route }: any) {
 
       {formError ? <Txt style={styles.error}>{formError}</Txt> : null}
       <Button label="Save" onPress={save} loading={busy} />
+      {!isEdit ? (
+        <Button
+          label="Save & add another exercise"
+          variant="dark"
+          onPress={saveAndAddAnother}
+          loading={busy}
+          style={styles.addAnother}
+        />
+      ) : null}
       {isEdit ? (
         <Button
           label={confirmDelete ? "tap again to delete" : "Delete"}
@@ -156,4 +188,5 @@ const styles = StyleSheet.create({
   delete: { marginTop: 12 },
   cancel: { alignSelf: "center", padding: 16 },
   cancelText: { color: colors.red, fontSize: 26 },
+  addAnother: { marginTop: 12 },
 });

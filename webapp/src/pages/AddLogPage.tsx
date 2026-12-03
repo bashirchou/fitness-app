@@ -14,9 +14,17 @@ export function AddLogPage() {
   const [exercises, setExercises] = useState<string[]>([])
 
   useEffect(() => { api.getExercises().then(setExercises).catch(() => setExercises(['Bench Press', 'Squat', 'Deadlift'])) }, [api])
-  const save = async () => {
+  const save = async (addAnother = false) => {
     if (sets.some((set) => set.weight <= 0 || set.reps <= 0)) return setError('Weight and reps must be positive')
-    try { await api.saveLog({ exercise, date, sets, notes: null }, params.get('id') || undefined); navigate(-1) }
+    try {
+      await api.saveLog({ exercise, date, sets, notes: null }, params.get('id') || undefined)
+      if (addAnother && !params.get('id')) {
+        setSets([{ weight: 135, reps: 5 }])
+        setError('')
+      } else {
+        navigate(-1)
+      }
+    }
     catch (e) { setError(e instanceof Error ? e.message : 'Could not save log') }
   }
 
@@ -25,6 +33,8 @@ export function AddLogPage() {
     <label>Date<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
     <h3>Sets</h3>{sets.map((set, i) => <div className="set-editor" key={i}><b>Set {i + 1}</b><input type="number" value={set.weight} onChange={(e) => setSets(sets.map((s, n) => n === i ? { ...s, weight: Number(e.target.value) } : s))} /><span>x</span><input type="number" value={set.reps} onChange={(e) => setSets(sets.map((s, n) => n === i ? { ...s, reps: Number(e.target.value) } : s))} /><button onClick={() => setSets(sets.filter((_, n) => n !== i))}>X</button></div>)}
     <Button variant="dark" onClick={() => setSets([...sets, { weight: sets.at(-1)?.weight || 0, reps: sets.at(-1)?.reps || 0 }])}>+ add set</Button>
-    {error && <p className="form-error">{error}</p>}<Button variant="light" onClick={save}>Save</Button>
+    {error && <p className="form-error">{error}</p>}
+    <Button variant="light" onClick={() => save(false)}>Save</Button>
+    {!params.get('id') && <Button variant="dark" onClick={() => save(true)}>Save &amp; add another exercise</Button>}
   </div></Screen>
 }
