@@ -1,7 +1,8 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useDataSource } from "../../data/DataSource";
 import { clockTime } from "../../data/format";
+import { connectRealtime } from "../../data/realtime";
 import { Message } from "../../data/types";
 import { useLoad } from "../../data/useLoad";
 import { colors } from "../../theme";
@@ -18,9 +19,9 @@ function ChatBubble({ m }: { m: Message }) {
   );
 }
 
-// Route params: userId, username. Messages load on open and after sending (no realtime in v1).
+// Route params: userId, username.
 export default function Chat({ navigation, route }: any) {
-  const { api } = useDataSource();
+  const { api, apiUrl, session } = useDataSource();
   const { userId, username } = route.params;
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -45,6 +46,18 @@ export default function Chat({ navigation, route }: any) {
       setSending(false);
     }
   };
+
+  useEffect(() => {
+    if (!session?.token) return;
+
+    const stop = connectRealtime(apiUrl, session.token, (event) => {
+      if (event.conversationUserId !== userId) return;
+      reload();
+      setTimeout(() => scroller.current?.scrollToEnd({ animated: true }), 100);
+    });
+
+    return stop;
+  }, [apiUrl, session?.token, userId, reload]);
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>

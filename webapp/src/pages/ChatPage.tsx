@@ -1,19 +1,34 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useData } from '../data/context'
+import { connectRealtime } from '../data/realtime'
 import type { Message } from '../data/types'
 import { Button, Screen } from '../components/UI'
 
 export function ChatPage() {
-  const { api } = useData()
+  const { api, apiUrl, session } = useData()
   const { userId = '' } = useParams()
   const [messages, setMessages] = useState<Message[]>([])
   const [body, setBody] = useState('')
+
   useEffect(() => { api.getMessages(userId).then(setMessages).catch(() => setMessages([])) }, [api, userId])
+
+  useEffect(() => {
+    if (!session?.token) return
+    return connectRealtime(apiUrl, session.token, (event) => {
+      if (event.conversationUserId !== userId) return
+      setMessages((items) => items.some((item) => item.id === event.message.id)
+        ? items
+        : [...items, event.message])
+    })
+  }, [apiUrl, session?.token, userId])
+
   const send = async () => {
     if (!body.trim()) return
     const message = await api.sendMessage(userId, body.trim())
-    setMessages((items) => [...items, message])
+    setMessages((items) => items.some((item) => item.id === message.id)
+      ? items
+      : [...items, message])
     setBody('')
   }
 

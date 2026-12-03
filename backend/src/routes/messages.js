@@ -2,6 +2,7 @@ const express = require('express');
 const { pool } = require('../db');
 const { HttpError, wrap, parseId } = require('../http');
 const { avatarUrl } = require('../avatars');
+const { publishMessage } = require('../realtime');
 
 const router = express.Router();
 
@@ -70,7 +71,9 @@ router.post(
       'INSERT INTO messages (sender_id, recipient_id, body) VALUES ($1, $2, $3) RETURNING id, sender_id, body, created_at',
       [req.userId, other, body],
     );
-    res.status(201).json(toMessage(rows[0], req.userId));
+    const message = toMessage(rows[0], req.userId);
+    publishMessage(rows[0], req.userId, other);
+    res.status(201).json(message);
   }),
 );
 
