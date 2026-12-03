@@ -76,6 +76,7 @@ export interface Api {
   getLogs(q: { userId?: string; exercise?: string; date?: string; from?: string; to?: string }): Promise<LogEntry[]>;
   saveLog(input: LogInput, id?: string): Promise<LogEntry>;
   deleteLog(id: string): Promise<void>;
+  deleteLogsByDate(date: string): Promise<void>;
   getFeed(page: number): Promise<Paged<LogEntry>>;
   searchUsers(q: string): Promise<UserSummary[]>;
   getProfile(userId?: string): Promise<Profile>;

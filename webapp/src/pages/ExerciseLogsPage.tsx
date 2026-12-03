@@ -9,6 +9,7 @@ export function ExerciseLogsPage() {
   const [search] = useSearchParams()
   const navigate = useNavigate()
   const [logs, setLogs] = useState<LogEntry[]>([])
+  const [deleting, setDeleting] = useState(false)
   const exercise = search.get('exercise') || undefined
   const date = search.get('date') || undefined
   const viewedUserId = search.get('userId') || undefined
@@ -17,10 +18,25 @@ export function ExerciseLogsPage() {
   const title = date ? formatDate(date) : exercise ? `${exercise} Logs` : 'Logs'
   const isOwnPage = !viewedUserId || viewedUserId === 'me'
 
+  const deleteDate = async () => {
+    if (!date || deleting) return
+    if (!window.confirm(`Delete every exercise log for ${formatDate(date)}?`)) return
+    setDeleting(true)
+    try {
+      await api.deleteLogsByDate(date)
+      navigate('/logs')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   return <Screen
     title={title}
     back
-    action={isOwnPage && date ? <Button variant="dark" onClick={() => navigate(`/logs/add?date=${date}`)}>+ new</Button> : undefined}
+    action={isOwnPage && date ? <div className="detail-actions">
+      <Button variant="dark" onClick={() => navigate(`/logs/add?date=${date}`)}>+ new</Button>
+      <Button variant="red" disabled={deleting} onClick={deleteDate}>{deleting ? 'Deleting...' : 'Delete day'}</Button>
+    </div> : undefined}
   >
     <div className="workout-list">
       {logs.map((log) => <article className="workout-card" key={log.id}>

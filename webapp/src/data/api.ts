@@ -47,6 +47,7 @@ export class ApiClient {
   }
   saveLog = (input: unknown, id?: string) => id ? this.request<LogEntry>('PUT', `/logs/${id}`, input) : this.request<LogEntry>('POST', '/logs', input)
   deleteLog = (id: string) => this.request<void>('DELETE', `/logs/${id}`)
+  deleteLogsByDate = (date: string) => this.request<void>('DELETE', `/logs/date/${date}`)
   getFeed = (page: number) => this.request<Paged<LogEntry>>('GET', `/feed?page=${page}`)
   searchUsers = (q: string) => this.request<Array<{ userId: string; username: string; avatarUri: string | null; sport: string }>>('GET', `/users?q=${encodeURIComponent(q)}`)
   getProfile = (userId?: string) => this.request<Profile>('GET', `/users/${userId || 'me'}`)

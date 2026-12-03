@@ -52,6 +52,7 @@ export function createHttpApi(getBaseUrl: () => string, getToken: () => string |
     getLogs: (q) => get(`/logs${query(q)}`),
     saveLog: (input, id) => (id ? request('PUT', `/logs/${id}`, input) : post('/logs', input)),
     deleteLog: (id) => request('DELETE', `/logs/${id}`),
+    deleteLogsByDate: (date) => request('DELETE', `/logs/date/${date}`),
     getFeed: (page) => get(`/feed${query({ page })}`),
     searchUsers: (q) => get(`/users${query({ q })}`),
     getProfile: (userId) => get(`/users/${userId ?? 'me'}`),

@@ -680,6 +680,27 @@ describeDb('API with a real database', () => {
         await as(alice).del(`/logs/${again.id}`);
         expect((await as(alice).del(`/logs/${again.id}`)).status).toBe(404);
       });
+
+      test('delete by date removes every exercise and set on that date only', async () => {
+        const alice = await signup('alice');
+        await addLog(alice, bench('2026-11-25'));
+        await addLog(alice, { ...bench('2026-11-25'), exercise: 'Squat' });
+        await addLog(alice, bench('2026-11-26'));
+
+        const res = await as(alice).del('/logs/date/2026-11-25');
+        expect(res.status).toBe(204);
+        expect((await as(alice).get('/logs?date=2026-11-25')).body).toEqual([]);
+        expect((await as(alice).get('/logs?date=2026-11-26')).body).toHaveLength(1);
+        expect((await as(alice).get('/logs/dates')).body.items).toEqual(['2026-11-26']);
+
+        const { rows } = await pool.query('SELECT COUNT(*)::int AS n FROM workout_sets');
+        expect(rows[0].n).toBe(1);
+      });
+
+      test('delete by date rejects a malformed date', async () => {
+        const alice = await signup('alice');
+        expect((await as(alice).del('/logs/date/not-a-date')).status).toBe(400);
+      });
     });
   });
 

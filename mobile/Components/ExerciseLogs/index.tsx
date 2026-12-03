@@ -5,6 +5,7 @@ import { LogEntry } from "../../data/types";
 import { useLoad } from "../../data/useLoad";
 import { colors } from "../../theme";
 import { BannerButton, Button, Screen, Status, Txt } from "../ui";
+import { useState } from "react";
 
 function WorkoutLogCard({ log, onEdit }: { log: LogEntry; onEdit?: () => void }) {
   return (
@@ -31,6 +32,17 @@ export default function ExerciseLogs({ navigation, route }: any) {
   const { data, loading, error } = useLoad(() => api.getLogs({ userId, exercise, date }), [api, userId, exercise, date]);
   const logs = data ?? [];
   const isOwnPage = !userId || userId === "me";
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const deleteDate = async () => {
+    if (!date) return;
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
+    await api.deleteLogsByDate(date);
+    navigation.goBack();
+  };
 
   return (
     <Screen
@@ -49,6 +61,14 @@ export default function ExerciseLogs({ navigation, route }: any) {
           onEdit={log.userId === session?.user.id ? () => navigation.navigate("AddLog", { log }) : undefined}
         />
       ))}
+      {isOwnPage && date ? (
+        <Button
+          label={confirmDelete ? "Confirm Delete All" : "Delete All"}
+          variant="red"
+          onPress={deleteDate}
+          style={styles.deleteButton}
+        />
+      ) : null}
     </Screen>
   );
 }
@@ -61,4 +81,5 @@ const styles = StyleSheet.create({
   setRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 4 },
   setText: { color: colors.dark, fontSize: 28 },
   notes: { color: colors.gray, fontSize: 22, marginTop: 6 },
+  deleteButton: { marginTop: 16 },
 });

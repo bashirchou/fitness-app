@@ -103,4 +103,25 @@ router.get(
   }),
 );
 
+router.delete(
+  '/logs/date/:date',
+  wrap(async (req, res) => {
+    const date = req.params.date;
+    if (!isIsoDate(date)) throw new HttpError(400, 'date must be YYYY-MM-DD');
+
+    await withTransaction(async (client) => {
+      await client.query(
+        `DELETE FROM workout_exercises we
+         USING workouts w
+         WHERE we.workout_id = w.id
+           AND w.user_id = $1
+           AND w.performed_on = $2`,
+        [req.userId, date],
+      );
+      await removeEmptyWorkouts(client, req.userId);
+    });
+    res.status(204).end();
+  }),
+);
+
 module.exports = router;

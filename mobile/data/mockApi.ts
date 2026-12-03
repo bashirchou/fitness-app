@@ -156,6 +156,12 @@ export function createMockApi(): Api {
       if (i >= 0) logs.splice(i, 1);
     },
 
+    deleteLogsByDate: async (date) => {
+      for (let i = logs.length - 1; i >= 0; i--) {
+        if (logs[i].userId === ME && logs[i].dateIso === date) logs.splice(i, 1);
+      }
+    },
+
     getFeed: async (page) => {
       const items = logs.filter((l) => l.userId !== ME).sort(newest).map(clone);
       return paged(items, page, FEED_PAGE_SIZE);

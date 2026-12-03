@@ -13,6 +13,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .top-banner h1 { margin: 0; font-size: 42px; font-weight: 400; }
 .back-button { position: absolute; left: 18px; top: 34px; width: 42px; height: 42px; border: 0; color: #fff; background: transparent; }
 .banner-action { position: absolute; right: 18px; top: 34px; }
+.detail-actions { display: flex; gap: 8px; }
+.detail-actions .button { min-width: 68px; }
 .screen-content { min-height: calc(100vh - 110px); padding: 30px 42px 28px; }
 .auth-form, .form-stack { max-width: 430px; margin: 18px auto 0; display: flex; flex-direction: column; gap: 10px; }
 .field { width: 100%; }
