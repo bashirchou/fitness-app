@@ -111,6 +111,9 @@ export function createMockApi(): Api {
     health: async () => true,
     login: async (email) => session(email),
     signup: async (email) => session(email),
+    forgotPassword: async () => ({ ok: true, message: 'If an account exists for this email, we sent reset instructions.' }),
+    resetPassword: async () => ({ ok: true }),
+    confirmEmail: async () => ({ ok: true }),
     googleLogin: async () => session(''),
     getExercises: async () => ['Bench Press', 'Squat', 'Deadlift', 'Overhead Press', 'Barbell Row'],
 

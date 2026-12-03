@@ -1,4 +1,4 @@
-import type { Conversation, LogEntry, Message, Paged, Profile, Session } from './types'
+import type { BasicOk, Conversation, LogEntry, Message, Paged, Profile, Session } from './types'
 
 export type DataMode = 'db' | 'mock'
 
@@ -33,6 +33,9 @@ export class ApiClient {
   login = (email: string, password: string) => this.request<Session>('POST', '/auth/login', { email, password })
   signup = (email: string, password: string) => this.request<Session>('POST', '/auth/signup', { email, password })
   googleLogin = (idToken: string) => this.request<Session>('POST', '/auth/google', { idToken })
+  forgotPassword = (email: string) => this.request<BasicOk>('POST', '/auth/forgot-password', { email })
+  resetPassword = (token: string, password: string) => this.request<BasicOk>('POST', '/auth/reset-password', { token, password })
+  confirmEmail = (token: string) => this.request<BasicOk>('POST', '/auth/confirm-email', { token })
   getExercises = () => this.request<string[]>('GET', '/exercises')
   getLogDates = (exercise: string | undefined, page: number, userId?: string) => {
     const params = new URLSearchParams({ page: String(page) })

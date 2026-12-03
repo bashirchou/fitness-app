@@ -11,13 +11,15 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Shared by the Login and Sign Up views (same layout, different title/label/action).
 export default function AuthForm({ kind, navigation }: { kind: 'login' | 'signup'; navigation: any }) {
-  const { mode, login, signup /* , loginWithGoogle */ } = useDataSource();
+  const { mode, login, signup, forgotPassword /* , loginWithGoogle */ } = useDataSource();
   const isLogin = kind === 'login';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const [formError, setFormError] = useState<string | undefined>();
+  const [formNotice, setFormNotice] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
+  const [resetBusy, setResetBusy] = useState(false);
 
   const submit = async () => {
     const next: { email?: string; password?: string } = {};
@@ -29,6 +31,7 @@ export default function AuthForm({ kind, navigation }: { kind: 'login' | 'signup
     }
     setErrors(next);
     setFormError(undefined);
+    setFormNotice(undefined);
     if (Object.keys(next).length) return;
 
     setBusy(true);
@@ -39,6 +42,23 @@ export default function AuthForm({ kind, navigation }: { kind: 'login' | 'signup
       setFormError((e as Error).message);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const requestReset = async () => {
+    setFormError(undefined);
+    setFormNotice(undefined);
+    if (mode === 'db' && !EMAIL_RE.test(email.trim())) {
+      setErrors({ email: 'enter your account email first' });
+      return;
+    }
+    setResetBusy(true);
+    try {
+      setFormNotice(await forgotPassword(email.trim()));
+    } catch (e) {
+      setFormError((e as Error).message);
+    } finally {
+      setResetBusy(false);
     }
   };
 
@@ -64,13 +84,17 @@ export default function AuthForm({ kind, navigation }: { kind: 'login' | 'signup
         <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" error={errors.email} />
         <Field label="Password" value={password} onChangeText={setPassword} secure error={errors.password} />
 
-        {/* Temporarily hidden: sign-up switch
         <Pressable style={styles.switchRow} onPress={() => navigation.replace(isLogin ? 'SignUp' : 'Login')}>
           <Txt style={styles.link}>{isLogin ? 'Sign up' : 'Already have an account?'}</Txt>
         </Pressable>
-        */}
 
         {formError ? <Txt style={styles.formError}>{formError}</Txt> : null}
+        {formNotice ? <Txt style={styles.formNotice}>{formNotice}</Txt> : null}
+        {isLogin ? (
+          <Pressable style={styles.switchRow} onPress={requestReset} disabled={busy || resetBusy}>
+            <Txt style={styles.link}>{resetBusy ? 'sending reset email...' : 'Forgot password?'}</Txt>
+          </Pressable>
+        ) : null}
         <Button label={isLogin ? 'Login' : 'Sign up'} onPress={submit} loading={busy} />
 
         {/* Google sign-in (switched off)
@@ -95,6 +119,7 @@ const styles = StyleSheet.create({
   switchRow: { alignSelf: 'flex-end', paddingVertical: 8, marginBottom: 8 },
   link: { color: colors.red, fontSize: 26 },
   formError: { color: colors.red, fontSize: 24, marginBottom: 8, textAlign: 'center' },
+  formNotice: { color: '#8be1a0', fontSize: 22, marginBottom: 8, textAlign: 'center' },
   orRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginVertical: 24 },
   line: { flex: 1, height: 2, backgroundColor: colors.gray },
   or: { color: colors.gray, fontSize: 24 },

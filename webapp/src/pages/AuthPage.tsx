@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useData } from '../data/context'
 import { Button, Field, Screen } from '../components/UI'
 
@@ -26,9 +26,10 @@ export function AuthPage({ signup = false }: { signup?: boolean }) {
     <Field aria-label="Email" placeholder="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
     <Field aria-label="Password" placeholder="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
     {error && <p className="form-error">{error}</p>}
-    {/* Temporarily hidden: sign-up link
-    <button className="text-action" type="button" onClick={() => navigate(signup ? '/login' : '/signup')}>{signup ? 'Already have account?' : 'Sign up'}</button>
-    */}
+    {!signup && <Link className="text-action" to="/forgot-password">Forgot password?</Link>}
+    <button className="text-action" type="button" onClick={() => navigate(signup ? '/login' : '/signup')}>
+      {signup ? 'Already have account?' : 'Sign up'}
+    </button>
     <Button variant="light" type="submit" disabled={busy}>{busy ? 'Loading...' : signup ? 'Sign up' : 'Login'}</Button>
   </form></Screen>
 }

@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import './App.css'
 import { AuthPage } from './pages/AuthPage'
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { MenuPage } from './pages/MenuPage'
 import { LogsPage } from './pages/LogsPage'
 import { ExerciseLogsPage } from './pages/ExerciseLogsPage'
@@ -29,9 +30,8 @@ export default function App() {
   return <BrowserRouter><Routes>
     <Route path="/" element={<Navigate to={session ? '/menu' : '/login'} replace />} />
     <Route path="/login" element={<LoginRoute />} />
-    {/* Temporarily hidden: sign-up route
     <Route path="/signup" element={<AuthPage signup />} />
-    */}
+    <Route path="/forgot-password" element={<ForgotPasswordPage />} />
     <Route path="/menu" element={<ProtectedRoute><MenuPage /></ProtectedRoute>} />
     <Route path="/logs" element={<ProtectedRoute><LogsPage /></ProtectedRoute>} />
     <Route path="/logs/detail" element={<ProtectedRoute><ExerciseLogsPage /></ProtectedRoute>} />

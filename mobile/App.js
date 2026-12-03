@@ -60,9 +60,7 @@ export default function App() {
             }}
           >
             <Stack.Screen name="Login" component={Login} />
-            {/* Temporarily hidden: sign-up screen
             <Stack.Screen name="SignUp" component={SignUp} />
-            */}
             <Stack.Screen name="Menu" component={Menu} />
             <Stack.Screen name="Logs" component={Logs} />
             <Stack.Screen name="ExerciseLogs" component={ExerciseLogs} />

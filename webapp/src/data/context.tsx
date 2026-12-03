@@ -13,6 +13,7 @@ type ContextValue = {
   session: Session | null
   login: (email: string, password: string) => Promise<void>
   signup: (email: string, password: string) => Promise<void>
+  forgotPassword: (email: string) => Promise<string>
   logout: () => void
 }
 
@@ -44,6 +45,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     session,
     login: async (email, password) => start(await api.login(email, password)),
     signup: async (email, password) => start(await api.signup(email, password)),
+    forgotPassword: async (email) => (await api.forgotPassword(email)).message || 'If an account exists for this email, we sent reset instructions.',
     logout: () => { tokenRef.current = null; setSession(null); localStorage.removeItem('fitness-session') },
   }
 

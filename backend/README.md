@@ -47,10 +47,40 @@ cannot end up inside an image). Tests are not in the image either, because the D
 | `GOOGLE_CLIENT_ID` | Google OAuth client id(s), comma separated. Empty turns Google sign-in off. | shell, when starting compose |
 | `UPLOAD_DIR` | Folder for uploaded profile pictures (default `./uploads`) | the `Dockerfile` (`/app/uploads`) |
 | `PUBLIC_URL` | Public address of the API, used to build picture links. Default: the address the request came in on. | optional, set when deployed behind a proxy |
+| `EMAIL_PROVIDER` | Keep as `resend` for this project. | optional |
+| `EMAIL_FROM` | Sender shown to users, for example `MyApp <onboarding@resend.dev>` for testing. | optional |
+| `FRONTEND_URL` | Frontend base URL used in reset/confirm links. Example: `https://myapp.com` | optional |
+| `RESEND_API_KEY` | Resend API key for email delivery. | optional |
+| `RATE_LIMIT_ENABLED` | Global IP limiter toggle (`true` by default, set `false` to disable). | optional |
+| `RATE_LIMIT_WINDOW_MS` | Window length for global API IP limiter (default `60000` = 1 minute). | optional |
+| `RATE_LIMIT_MAX_REQUESTS` | Max requests per IP per window for global API limiter (default `120`). | optional |
 | `SEED_DEMO` | `true` fills an empty database with demo users and logs | `docker-compose.yml` |
 | `PORT` | Port to listen on (default 8080) | optional |
 | `CORS_ORIGIN` | Which website may call the API (default: any) | optional |
 | `TEST_DATABASE_URL` | Database for the integration tests (name must end in `_test`) | you, when testing |
+
+## Email options
+
+This project now uses Resend for auth emails.
+
+For local testing without a domain, set:
+
+- `EMAIL_PROVIDER=resend`
+- `EMAIL_FROM=onboarding@resend.dev`
+- `RESEND_API_KEY=<your-key>`
+
+## Abuse protection
+
+This backend includes two layers:
+
+1. Global API IP limiter (in-memory, single instance):
+   - default: 120 requests per IP per minute.
+   - headers: `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`.
+   - 429 responses include `Retry-After`.
+2. Auth-specific controls in forgot-password flow:
+   - IP throttle: 5/minute and 30/hour.
+   - Per-account cooldown: one reset email per 10 minutes.
+   - Per-account daily cap: 5 reset emails per 24 hours.
 
 ## The API at a glance
 Everything except the first five rows needs a login token (`Authorization: Bearer <token>`).

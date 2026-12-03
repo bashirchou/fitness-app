@@ -28,6 +28,8 @@ Every code folder has its own README that explains each file in plain English:
 | `webapp/` | [webapp/README.md](webapp/README.md) (React + TypeScript + Vite web app) |
 | `DEPLOYMENT.md` | [DEPLOYMENT.md](DEPLOYMENT.md) (GCP and managed hosting deployment guide) |
 | `DEPLOYMENT_FREE.md` | [DEPLOYMENT_FREE.md](DEPLOYMENT_FREE.md) (free or $5/month portfolio hosting guide) |
+| `AUTH_EMAIL_FLOWS.md` | [AUTH_EMAIL_FLOWS.md](AUTH_EMAIL_FLOWS.md) (forgot/reset password and confirm-email mechanisms, FE->BE->DB) |
+| `RATE_LIMITING_AND_IP_PROTECTION.md` | [RATE_LIMITING_AND_IP_PROTECTION.md](RATE_LIMITING_AND_IP_PROTECTION.md) (rate limiter, IP protection, and why this project avoids Redis for now) |
 | `figma_models/` | [figma_models/README.md](figma_models/README.md) (designs and spec) |
 
 The files in the project root:

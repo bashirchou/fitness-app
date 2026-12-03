@@ -16,6 +16,10 @@ services:
       SEED_DEMO: "true"
       SIGN_UP_ENABLED: "true"
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-resend}
+      EMAIL_FROM: ${EMAIL_FROM:-onboarding@resend.dev}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
     depends_on: [db]
     volumes:
       - uploads:/app/uploads

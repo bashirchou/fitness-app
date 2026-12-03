@@ -49,6 +49,7 @@ export type Message = { id: string; fromMe: boolean; body: string; createdAtIso:
 
 export type SessionUser = { id: string; email: string; username: string };
 export type Session = { token: string; user: SessionUser };
+export type BasicOk = { ok: boolean; message?: string };
 
 export type DataMode = 'db' | 'mock';
 
@@ -70,6 +71,9 @@ export interface Api {
   health(): Promise<boolean>;
   login(email: string, password: string): Promise<Session>;
   signup(email: string, password: string): Promise<Session>;
+  forgotPassword(email: string): Promise<BasicOk>;
+  resetPassword(token: string, password: string): Promise<BasicOk>;
+  confirmEmail(token: string): Promise<BasicOk>;
   googleLogin(idToken: string): Promise<Session>;
   getExercises(): Promise<string[]>;
   getLogDates(q: { userId?: string; exercise?: string; page: number }): Promise<Paged<string>>;
