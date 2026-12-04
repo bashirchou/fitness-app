@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-@font-face { font-family: "Jersey10"; src: url("./assets/fonts/Jersey10-Regular.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Jersey10"; src: url("./assets/fonts/Jersey10-Regular.ttf") format("truetype"); font-display: block; }
 
 :root { font-family: "Jersey10", ui-monospace, monospace; color: #fff; background: #3b3b3b; font-synthesis: none; text-rendering: optimizeLegibility; }
 * { box-sizing: border-box; }
@@ -54,7 +54,6 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .button-light { background: #d9d9d9; color: #0b0b0b; }
 .button-dark { background: #0b0b0b; color: #fff; }
 .button-red { background: #c73535; color: #fff; }
-.menu-list { width: 75%; margin: 58px auto 0; display: flex; flex-direction: column; gap: 12px; }
 .filter-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .chip { min-height: 42px; border: 0; background: #d9d9d9; color: #0b0b0b; font-size: 16px; }
 .chip.selected { background: #c73535; color: #fff; }
@@ -68,6 +67,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .bottom-controls .button { width: 48px; padding: 0; }
 .workout-list { display: flex; flex-direction: column; gap: 14px; }
 .workout-card { background: #303030; border: 1px solid #0a0a0a; }
+.information-list { display: flex; flex-direction: column; gap: 12px; }
 .card-head { height: 58px; display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; border-bottom: 1px solid #0a0a0a; color: #c73535; font-size: 20px; }
 .set-row { min-height: 52px; display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 0 14px; border-bottom: 1px solid #0a0a0a; }
 .set-row span { text-align: right; }
@@ -98,4 +98,5 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .chat-input { position: absolute; bottom: 18px; left: 42px; right: 42px; display: grid; grid-template-columns: 1fr 90px; gap: 8px; }.chat-input input { height: 50px; }
 .calendar { max-width: 470px; margin: 0 auto; }.month-row { display: grid; grid-template-columns: 50px 1fr 50px; align-items: center; text-align: center; }.month-row button { border: 0; background: transparent; color: #fff; font-size: 38px; }.weekdays, .days { display: grid; grid-template-columns: repeat(7, 1fr); }.weekdays b { text-align: center; height: 36px; }.days button, .days span { aspect-ratio: 1; margin: 3px; border: 1px solid #0a0a0a; background: transparent; color: #fff; }.days button:hover { background: #c73535; }
 .settings { display: flex; flex-direction: column; gap: 18px; }.segmented { display: grid; grid-template-columns: 1fr 1fr; }.segmented button { height: 52px; border: 0; background: #d9d9d9; color: #0b0b0b; }.segmented button.active { background: #c73535; color: #fff; }.settings label { display: grid; gap: 8px; }.status { color: #23a32f; }
+.information-summary { padding: 12px 14px; }
 @media (max-width: 600px) { .screen-content { padding: 20px 16px 24px; }.top-banner { height: 92px; }.top-banner h1 { font-size: 34px; }.screen-content { min-height: calc(100vh - 92px); }.bottom-controls { left: 16px; right: 16px; }.chat-input { left: 16px; right: 16px; }.banner-action { right: 8px; }.log-row { font-size: 17px; }.auth-corner-icons { right: 16px; bottom: 16px; } }

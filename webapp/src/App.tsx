@@ -36,6 +36,7 @@ export default function App() {
     <Route path="/login" element={<LoginRoute />} />
     <Route path="/signup" element={<AuthPage signup />} />
     <Route path="/information" element={<InformationPage/>} />
+    <Route path="/information/:entryId" element={<InformationPage/>} />
     <Route path="/forgot-password" element={<ForgotPasswordPage />} />
     <Route path="/confirm-email" element={<ConfirmEmailPage />} />
     <Route path="/reset-password" element={<ResetPasswordPage />} />

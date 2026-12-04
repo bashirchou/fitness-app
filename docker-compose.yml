@@ -1,3 +1,5 @@
+#this is used to run the application locally pretty seamlessly  
+#it sets up the database, backend, mobile, and webapp services with necessary environment variables and volumes
 services:
   db:
     image: postgres:16-alpine
@@ -6,6 +8,7 @@ services:
       POSTGRES_PASSWORD: fitness
       POSTGRES_DB: fitness
     ports: ["5433:5432"]
+   # HOST_PORT:CONTAINER_PORT
     volumes: [pgdata:/var/lib/postgresql/data]
   backend:
     build: ./backend
@@ -20,6 +23,7 @@ services:
       EMAIL_PROVIDER: ${EMAIL_PROVIDER:-resend}
       EMAIL_FROM: ${EMAIL_FROM:-onboarding@resend.dev}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
+      ADMIN_CREATE_USER_SECRET: ${ADMIN_CREATE_USER_SECRET:-}
     depends_on: [db]
     volumes:
       - uploads:/app/uploads

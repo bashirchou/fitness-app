@@ -1,8 +1,24 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import linkedInIcon from '../assets/linkedin-icon-2.svg'
+import informationIcon from '../assets/information.svg'
 
-export function Screen({ title, back, action, children }: { title: string; back?: boolean; action?: ReactNode; children: ReactNode }) {
+export function Screen({
+  title,
+  back,
+  action,
+  children,
+  linkedin = false,
+  information = true,
+}: {
+  title: string
+  back?: boolean
+  action?: ReactNode
+  children: ReactNode
+  linkedin?: boolean
+  information?: boolean
+}) {
   const navigate = useNavigate()
   return <main className="app-shell">
     <header className="top-banner">
@@ -11,6 +27,14 @@ export function Screen({ title, back, action, children }: { title: string; back?
       {action && <div className="banner-action">{action}</div>}
     </header>
     <div className="screen-content">{children}</div>
+    {(linkedin || information) && <div className="auth-corner-icons">
+      {linkedin && <a href="https://www.linkedin.com/in/labib-bashir-choudhury" target="_blank" rel="noopener noreferrer" aria-label="Open LinkedIn profile">
+        <img src={linkedInIcon} alt="LinkedIn" />
+      </a>}
+      {information && <button type="button" className="auth-info-button" onClick={() => navigate('/information')} aria-label="Open information page">
+        <img src={informationIcon} alt="Information" />
+      </button>}
+    </div>}
   </main>
 }
 

@@ -2,8 +2,6 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useData } from '../data/context'
 import { Button, Field, Screen } from '../components/UI'
-import linkedIn from '../assets/linkedin-icon-2.svg'
-import information from '../assets/information.svg'
 
 export function AuthPage({ signup = false }: { signup?: boolean }) {
   const { login, signup: createAccount, resendConfirmation } = useData()
@@ -49,7 +47,7 @@ export function AuthPage({ signup = false }: { signup?: boolean }) {
     }
   }
 
-  return <Screen title={signup ? 'Sign up' : 'Login'}><form className="auth-form" onSubmit={submit}>
+  return <Screen title={signup ? 'Sign up' : 'Login'} linkedin><form className="auth-form" onSubmit={submit}>
     <Field aria-label="Email" placeholder="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
     <Field aria-label="Password" placeholder="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
     {error && <p className="form-error">{error}</p>}
@@ -63,13 +61,5 @@ export function AuthPage({ signup = false }: { signup?: boolean }) {
     </button>
     <Button variant="light" type="submit" disabled={busy}>{busy ? 'Loading...' : signup ? 'Sign up' : 'Login'}</Button>
   </form>
-    <div className="auth-corner-icons">
-      <a href="https://linkedIn.com/in/labib-bashir-choudhury" target="_blank" rel="noopener noreferrer" aria-label="Open LinkedIn profile">
-        <img src={linkedIn} alt="LinkedIn" />
-      </a>
-      <button type="button" className="auth-info-button" onClick={() => navigate('/information')} aria-label="Open information page">
-        <img src={information} alt="Information" />
-      </button>
-    </div>
     </Screen>
 }
