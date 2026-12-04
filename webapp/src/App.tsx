@@ -14,6 +14,7 @@ import { MessagesPage } from './pages/MessagesPage'
 import { ChatPage } from './pages/ChatPage'
 import { CalendarPage } from './pages/CalendarPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { InformationPage } from './pages/InformationPage'
 import { useData } from './data/context'
 
 function LoginRoute() {
@@ -23,6 +24,7 @@ function LoginRoute() {
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { session } = useData()
+  console.log("lolz protected route")
   return session ? children : <Navigate to="/login" replace />
 }
 
@@ -33,6 +35,7 @@ export default function App() {
     <Route path="/" element={<Navigate to={session ? '/menu' : '/login'} replace />} />
     <Route path="/login" element={<LoginRoute />} />
     <Route path="/signup" element={<AuthPage signup />} />
+    <Route path="/information" element={<InformationPage/>} />
     <Route path="/forgot-password" element={<ForgotPasswordPage />} />
     <Route path="/confirm-email" element={<ConfirmEmailPage />} />
     <Route path="/reset-password" element={<ResetPasswordPage />} />

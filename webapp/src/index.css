@@ -17,6 +17,33 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .detail-actions .button { min-width: 68px; }
 .screen-content { min-height: calc(100vh - 110px); padding: 30px 42px 28px; }
 .auth-form, .form-stack { max-width: 430px; margin: 18px auto 0; display: flex; flex-direction: column; gap: 10px; }
+.auth-corner-icons {
+	position: absolute;
+	right: 42px;
+	bottom: 24px;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	z-index: 3;
+}
+.auth-corner-icons img {
+	width: 2.4em;
+	height: 2.4em;
+	display: block;
+}
+.auth-info-button {
+	border: 0;
+	background: transparent;
+	padding: 0;
+}
+
+@media (min-width: 601px) {
+	.auth-corner-icons {
+		position: fixed;
+		right: 20px;
+		bottom: 20px;
+	}
+}
 .field { width: 100%; }
 .field input, .form-stack input, .form-stack select, .search, .chat-input input { width: 100%; height: 52px; border: 0; border-radius: 0; background: #d9d9d9; color: #0b0b0b; padding: 0 14px; font-size: 20px; }
 .field .error { height: 18px; margin: 2px 0 0; color: #ff5d5d; font-size: 16px; }
@@ -71,4 +98,4 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .chat-input { position: absolute; bottom: 18px; left: 42px; right: 42px; display: grid; grid-template-columns: 1fr 90px; gap: 8px; }.chat-input input { height: 50px; }
 .calendar { max-width: 470px; margin: 0 auto; }.month-row { display: grid; grid-template-columns: 50px 1fr 50px; align-items: center; text-align: center; }.month-row button { border: 0; background: transparent; color: #fff; font-size: 38px; }.weekdays, .days { display: grid; grid-template-columns: repeat(7, 1fr); }.weekdays b { text-align: center; height: 36px; }.days button, .days span { aspect-ratio: 1; margin: 3px; border: 1px solid #0a0a0a; background: transparent; color: #fff; }.days button:hover { background: #c73535; }
 .settings { display: flex; flex-direction: column; gap: 18px; }.segmented { display: grid; grid-template-columns: 1fr 1fr; }.segmented button { height: 52px; border: 0; background: #d9d9d9; color: #0b0b0b; }.segmented button.active { background: #c73535; color: #fff; }.settings label { display: grid; gap: 8px; }.status { color: #23a32f; }
-@media (max-width: 600px) { .screen-content { padding: 20px 16px 24px; }.top-banner { height: 92px; }.top-banner h1 { font-size: 34px; }.screen-content { min-height: calc(100vh - 92px); }.bottom-controls { left: 16px; right: 16px; }.chat-input { left: 16px; right: 16px; }.banner-action { right: 8px; }.log-row { font-size: 17px; } }
+@media (max-width: 600px) { .screen-content { padding: 20px 16px 24px; }.top-banner { height: 92px; }.top-banner h1 { font-size: 34px; }.screen-content { min-height: calc(100vh - 92px); }.bottom-controls { left: 16px; right: 16px; }.chat-input { left: 16px; right: 16px; }.banner-action { right: 8px; }.log-row { font-size: 17px; }.auth-corner-icons { right: 16px; bottom: 16px; } }
