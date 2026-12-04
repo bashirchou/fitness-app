@@ -26,7 +26,7 @@ export function AuthPage({ signup = false }: { signup?: boolean }) {
         setPassword('')
       } else {
         await login(email, password)
-        navigate('/menu')
+        navigate('/')
       }
     }
     catch (e) { setError(e instanceof Error ? e.message : 'Something went wrong') }

@@ -19,7 +19,7 @@ import { useData } from './data/context'
 
 function LoginRoute() {
   const { session } = useData()
-  return session ? <Navigate to="/menu" replace /> : <AuthPage />
+  return session ? <Navigate to="/" replace /> : <AuthPage />
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -32,7 +32,7 @@ export default function App() {
   const { session } = useData()
 
   return <BrowserRouter><Routes>
-    <Route path="/" element={<Navigate to={session ? '/menu' : '/login'} replace />} />
+    <Route path="/" element={session ? <ProtectedRoute><MenuPage /></ProtectedRoute> : <Navigate to="/login" replace />} />
     <Route path="/login" element={<LoginRoute />} />
     <Route path="/signup" element={<AuthPage signup />} />
     <Route path="/information" element={<InformationPage/>} />
@@ -40,7 +40,6 @@ export default function App() {
     <Route path="/forgot-password" element={<ForgotPasswordPage />} />
     <Route path="/confirm-email" element={<ConfirmEmailPage />} />
     <Route path="/reset-password" element={<ResetPasswordPage />} />
-    <Route path="/menu" element={<ProtectedRoute><MenuPage /></ProtectedRoute>} />
     <Route path="/logs" element={<ProtectedRoute><LogsPage /></ProtectedRoute>} />
     <Route path="/logs/detail" element={<ProtectedRoute><ExerciseLogsPage /></ProtectedRoute>} />
     <Route path="/logs/add" element={<ProtectedRoute><AddLogPage /></ProtectedRoute>} />
@@ -51,5 +50,6 @@ export default function App() {
     <Route path="/messages" element={<ProtectedRoute><MessagesPage /></ProtectedRoute>} />
     <Route path="/chat/:userId" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />
     <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+    <Route path="*"  element={session ? <ProtectedRoute><MenuPage /></ProtectedRoute> : <Navigate to="/login" replace />} />
   </Routes></BrowserRouter>
 }

@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import linkedInIcon from '../assets/linkedin-icon-2.svg'
 import informationIcon from '../assets/information.svg'
 
@@ -11,6 +11,7 @@ export function Screen({
   children,
   linkedin = false,
   information = true,
+  fallback = '/',
 }: {
   title: string
   back?: boolean
@@ -18,11 +19,42 @@ export function Screen({
   children: ReactNode
   linkedin?: boolean
   information?: boolean
+  fallback?: string
 }) {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+
+  const handleBack = () => {
+    const routerHistoryIndex = window.history.state?.idx
+    if (typeof routerHistoryIndex === 'number' && routerHistoryIndex > 0) {
+      navigate(-1)
+      return
+    }
+
+    const parentOverrides: Record<string, string> = {
+      '/chat': '/messages',
+      '/signup': '/login',
+      '/forgot-password': '/login',
+      '/confirm-email': '/login',
+      '/reset-password': '/login',
+    }
+
+    const matchedOverride = Object.entries(parentOverrides).find(([route]) =>
+      pathname === route || pathname.startsWith(`${route}/`),
+    )
+
+    if (matchedOverride) {
+      navigate(matchedOverride[1], { replace: true })
+      return
+    }
+
+    const parentPath = pathname.replace(/\/[^/]+$/, '')
+    navigate(parentPath || fallback, { replace: true })
+  }
+
   return <main className="app-shell">
     <header className="top-banner">
-      {back && <button className="back-button" onClick={() => navigate(-1)} aria-label="Back"><ArrowLeft /></button>}
+      {back && <button className="back-button" onClick={handleBack} aria-label="Back"><ArrowLeft /></button>}
       <h1>{title}</h1>
       {action && <div className="banner-action">{action}</div>}
     </header>
