@@ -108,6 +108,13 @@ function validateCredentials({ email, password }) {
   if (typeof password !== 'string' || password.length < 6 || password.length > 200) throw new HttpError(400, 'password must be at least 6 characters');
 }
 
+function normalizeEmail(rawEmail) {
+  if (typeof rawEmail !== 'string' || !EMAIL_RE.test(rawEmail) || rawEmail.length > 254) {
+    throw new HttpError(400, 'valid email required');
+  }
+  return rawEmail.trim().toLowerCase();
+}
+
 async function issueVerificationEmail(userId, email) {
   const client = await pool.connect();
   try {
@@ -145,7 +152,7 @@ router.post(
     if (!SIGN_UP_ENABLED) throw new HttpError(403, 'sign up is disabled');
     const body = req.body || {};
     validateCredentials(body);
-    const email = body.email.trim().toLowerCase();
+    const email = normalizeEmail(body.email);
     let username = body.username;
     if (username !== undefined && !/^[A-Za-z0-9_]{2,24}$/.test(username)) {
       throw new HttpError(400, 'username must be 2-24 letters, numbers or underscores');
@@ -187,10 +194,7 @@ router.post(
     }
 
     const body = req.body || {};
-    if (typeof body.email !== 'string' || !EMAIL_RE.test(body.email) || body.email.length > 254) {
-      throw new HttpError(400, 'valid email required');
-    }
-    const email = body.email.trim().toLowerCase();
+    const email = normalizeEmail(body.email);
     const { rows } = await pool.query('SELECT id, email, email_confirmed_at FROM users WHERE email = $1 AND password_hash IS NOT NULL', [email]);
 
     if (rows[0] && !rows[0].email_confirmed_at) {
@@ -216,10 +220,7 @@ router.post(
     }
 
     const body = req.body || {};
-    if (typeof body.email !== 'string' || !EMAIL_RE.test(body.email) || body.email.length > 254) {
-      throw new HttpError(400, 'valid email required');
-    }
-    const email = body.email.trim().toLowerCase();
+    const email = normalizeEmail(body.email);
     const { rows } = await pool.query('SELECT id, email FROM users WHERE email = $1 AND password_hash IS NOT NULL', [email]);
 
     if (rows[0]) {
@@ -396,7 +397,7 @@ router.post(
 
     const body = req.body || {};
     validateCredentials(body);
-    const email = body.email.trim().toLowerCase();
+    const email = normalizeEmail(body.email);
 
     let username = body.username;
     if (username !== undefined && !/^[A-Za-z0-9_]{2,24}$/.test(username)) {
@@ -420,6 +421,21 @@ router.post(
       }
     }
     throw new HttpError(409, 'could not pick a username');
+  }),
+);
+
+// Admin can delete users by posting to /admin/users with a DELETE body like:
+// { "email": "..." }
+// The request must include X-Admin-Secret matching ADMIN_CREATE_USER_SECRET.
+router.delete(
+  '/admin/users',
+  wrap(async (req, res) => {
+    if (!secretMatches(req.get('x-admin-secret'))) throw new HttpError(403, 'forbidden');
+
+    const body = req.body || {};
+    const email = normalizeEmail(body.email);
+    const { rowCount } = await pool.query('DELETE FROM users WHERE email = $1', [email]);
+    res.json({ ok: true, deleted: rowCount > 0 });
   }),
 );
 

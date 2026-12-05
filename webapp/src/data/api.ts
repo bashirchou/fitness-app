@@ -1,7 +1,5 @@
 import type { BasicOk, Conversation, LogEntry, Message, Paged, Profile, Session } from './types'
 
-export type DataMode = 'db' | 'mock'
-
 export class ApiClient {
   private getBaseUrl: () => string
   private getToken: () => string | null

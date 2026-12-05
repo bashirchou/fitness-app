@@ -68,6 +68,35 @@ describeDb('API with a real database', () => {
   });
 
   describe('auth', () => {
+    test('admin can delete a user by email using the admin secret', async () => {
+      const savedSecret = process.env.ADMIN_CREATE_USER_SECRET;
+      process.env.ADMIN_CREATE_USER_SECRET = 'top-secret';
+      try {
+        const created = await request(app)
+          .post('/auth/admin/users')
+          .set('x-admin-secret', 'top-secret')
+          .send({ email: 'delete-me@example.com', password: 'secret12', username: 'delete_me' });
+        expect(created.status).toBe(201);
+
+        const deleted = await request(app)
+          .delete('/auth/admin/users')
+          .set('x-admin-secret', 'top-secret')
+          .send({ email: 'delete-me@example.com' });
+        expect(deleted.status).toBe(200);
+        expect(deleted.body).toEqual({ ok: true, deleted: true });
+
+        const secondDelete = await request(app)
+          .delete('/auth/admin/users')
+          .set('x-admin-secret', 'top-secret')
+          .send({ email: 'delete-me@example.com' });
+        expect(secondDelete.status).toBe(200);
+        expect(secondDelete.body).toEqual({ ok: true, deleted: false });
+      } finally {
+        if (savedSecret === undefined) delete process.env.ADMIN_CREATE_USER_SECRET;
+        else process.env.ADMIN_CREATE_USER_SECRET = savedSecret;
+      }
+    });
+
     test('signup creates a pending account and login is blocked until email is confirmed', async () => {
       const res = await request(app).post('/auth/signup').send({ email: 'Alice@Example.com', password: 'secret12', username: 'alice' });
       expect(res.status).toBe(201);
@@ -744,6 +773,7 @@ describeDb('API with a real database', () => {
         ['cara', '2026-11-25'],
         ['bob', '2026-11-20'],
       ]);
+      expect(Object.prototype.hasOwnProperty.call(res.body.items[0], 'email')).toBe(false);
       expect(res.body).toMatchObject({ page: 1, pageCount: 1 });
     });
 
@@ -774,6 +804,7 @@ describeDb('API with a real database', () => {
       expect(res.body.map((u) => u.username)).toEqual(['bob', 'Bobby']);
       expect((await as(alice).get('/users')).body.map((u) => u.username)).toEqual(['bob', 'Bobby']);
       expect(res.body[0]).toEqual({ userId: expect.any(String), username: 'bob', avatarUri: null, sport: 'Weightlifting' });
+      expect(Object.prototype.hasOwnProperty.call(res.body[0], 'email')).toBe(false);
     });
 
     test('search treats % and _ literally', async () => {
@@ -804,6 +835,7 @@ describeDb('API with a real database', () => {
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({ userId: bob.id, username: 'bob', isMe: false });
       expect(res.body.prs.deadlift).toBe(500);
+      expect(Object.prototype.hasOwnProperty.call(res.body, 'email')).toBe(false);
     });
 
     test('unknown or malformed user ids', async () => {

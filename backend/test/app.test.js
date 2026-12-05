@@ -77,4 +77,10 @@ describe('app basics', () => {
     expect(res.status).toBe(403);
     expect(res.body.error).toBe('forbidden');
   });
+
+  test('admin user deletion requires the admin secret', async () => {
+    const res = await request(app).delete('/auth/admin/users').send({ email: 'new@example.com' });
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe('forbidden');
+  });
 });

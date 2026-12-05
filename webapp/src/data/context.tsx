@@ -1,12 +1,10 @@
 import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ApiClient, type DataMode } from './api'
+import { ApiClient } from './api'
 import type { Session } from './types'
 
 const DEFAULT_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080'
 
 type ContextValue = {
-  mode: DataMode
-  setMode: (mode: DataMode) => void
   apiUrl: string
   setApiUrl: (url: string) => void
   api: ApiClient
@@ -23,7 +21,6 @@ type ContextValue = {
 const DataContext = createContext<ContextValue | null>(null)
 
 export function DataProvider({ children }: { children: ReactNode }) {
-  const [mode, setModeState] = useState<DataMode>(import.meta.env.VITE_DATA_SOURCE === 'mock' ? 'mock' : 'db')
   const [apiUrl, setApiUrl] = useState(DEFAULT_URL)
   const [session, setSession] = useState<Session | null>(() => {
     try { return JSON.parse(localStorage.getItem('fitness-session') || 'null') } catch { return null }
@@ -40,8 +37,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }
 
   const value: ContextValue = {
-    mode,
-    setMode: (next) => { tokenRef.current = null; setSession(null); localStorage.removeItem('fitness-session'); setModeState(next) },
     apiUrl,
     setApiUrl,
     api,

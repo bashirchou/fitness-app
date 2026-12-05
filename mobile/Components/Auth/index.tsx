@@ -11,7 +11,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Shared by the Login and Sign Up views (same layout, different title/label/action).
 export default function AuthForm({ kind, navigation }: { kind: 'login' | 'signup'; navigation: any }) {
-  const { mode, login, signup, forgotPassword /* , loginWithGoogle */ } = useDataSource();
+  const { login, signup, forgotPassword /* , loginWithGoogle */ } = useDataSource();
   const isLogin = kind === 'login';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,12 +23,9 @@ export default function AuthForm({ kind, navigation }: { kind: 'login' | 'signup
 
   const submit = async () => {
     const next: { email?: string; password?: string } = {};
-    // Mock mode accepts any credentials (see SPECS section 12).
-    if (mode === 'db') {
-      if (!EMAIL_RE.test(email.trim())) next.email = 'enter a valid email';
-      if (!password) next.password = 'enter a password';
-      else if (!isLogin && password.length < 6) next.password = 'at least 6 characters';
-    }
+    if (!EMAIL_RE.test(email.trim())) next.email = 'enter a valid email';
+    if (!password) next.password = 'enter a password';
+    else if (!isLogin && password.length < 6) next.password = 'at least 6 characters';
     setErrors(next);
     setFormError(undefined);
     setFormNotice(undefined);
@@ -53,7 +50,7 @@ export default function AuthForm({ kind, navigation }: { kind: 'login' | 'signup
   const requestReset = async () => {
     setFormError(undefined);
     setFormNotice(undefined);
-    if (mode === 'db' && !EMAIL_RE.test(email.trim())) {
+    if (!EMAIL_RE.test(email.trim())) {
       setErrors({ email: 'enter your account email first' });
       return;
     }
@@ -113,7 +110,7 @@ export default function AuthForm({ kind, navigation }: { kind: 'login' | 'signup
       </View>
 
       <Pressable style={styles.source} onPress={() => navigation.navigate('Settings')}>
-        <Txt style={styles.sourceText}>data source: {mode === 'db' ? 'database' : 'mock'} (change)</Txt>
+        <Txt style={styles.sourceText}>server settings</Txt>
       </Pressable>
     </Screen>
   );
