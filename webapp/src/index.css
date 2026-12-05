@@ -84,6 +84,10 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .profile-info { margin: 18px 0 0; border-top: 1px solid #0a0a0a; }
 .profile-info div { min-height: 54px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #0a0a0a; }
 .profile-info dd { color: #c73535; }
+.profile-inline-input { width: 220px; max-width: 100%; height: 40px; border: 0; background: #d9d9d9; color: #0b0b0b; padding: 0 10px; font-size: 19px; text-align: right; }
+.profile-inline-select { text-align: left; }
+.profile-save-button { margin-top: 14px; width: min(220px, 100%); }
+.profile-edit-error { margin-top: 8px; text-align: center; }
 .pr-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 22px; }
 .pr-grid button { height: 90px; border: 0; background: #d9d9d9; color: #0b0b0b; display: flex; flex-direction: column; justify-content: center; }
 .pr-grid strong { color: #23a32f; font-size: 28px; }
