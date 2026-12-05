@@ -16,6 +16,7 @@ export function ProfilePage() {
   const [sportInput, setSportInput] = useState('')
   const [profileError, setProfileError] = useState<string | null>(null)
   const [savingProfile, setSavingProfile] = useState(false)
+  const [editingField, setEditingField] = useState<'username' | 'sport' | null>(null)
   useEffect(() => { api.getProfile(params.userId).then(setProfile).catch(() => setProfile(null)) }, [api, params.userId])
   useEffect(() => {
     if (!profile?.isMe) return
@@ -55,6 +56,8 @@ export function ProfilePage() {
     }
   }
 
+  const availableSports = sports.length ? sports : [profile.sport]
+
   return <Screen title="Profile" back><section className="profile">
     <Avatar uri={profile.avatarUri} size={112} /><h2>{profile.username}</h2>
     <div className="profile-actions">{profile.isMe ? <><Button variant="light" onClick={() => navigate('/messages')}>Messages</Button><Button variant="light" onClick={() => navigate('/logs')}>Logs</Button></> : <><Button variant="light" onClick={async () => setProfile(await api.toggleFollow(profile.userId).then((r) => ({ ...profile, ...r })))}>{profile.isFollowing ? 'Unfollow' : 'Follow'}</Button><Button variant="light" onClick={() => navigate(`/chat/${profile.userId}`)}>Message</Button></>}</div>
@@ -63,7 +66,27 @@ export function ProfilePage() {
         <dt>Username</dt>
         <dd>
           {profile.isMe
-            ? <input className="profile-inline-input" value={usernameInput} onChange={(e) => setUsernameInput(e.target.value)} maxLength={24} autoComplete="off" />
+            ? editingField === 'username'
+              ? <input
+                className="profile-inline-editor"
+                value={usernameInput}
+                onChange={(e) => setUsernameInput(e.target.value)}
+                onBlur={() => setEditingField(null)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    setEditingField(null)
+                  }
+                  if (e.key === 'Escape') {
+                    setUsernameInput(profile.username)
+                    setEditingField(null)
+                  }
+                }}
+                maxLength={24}
+                autoComplete="off"
+                autoFocus
+              />
+              : <button className="profile-inline-trigger" onClick={() => setEditingField('username')}>{usernameInput || profile.username}</button>
             : profile.username}
         </dd>
       </div>
@@ -71,7 +94,9 @@ export function ProfilePage() {
         <dt>Sport</dt>
         <dd>
           {profile.isMe
-            ? <select className="profile-inline-input profile-inline-select" value={sportInput} onChange={(e) => setSportInput(e.target.value)}>{sports.map((sport) => <option key={sport} value={sport}>{sport}</option>)}</select>
+            ? editingField === 'sport'
+              ? <select className="profile-inline-editor profile-inline-select" value={sportInput} onChange={(e) => setSportInput(e.target.value)} onBlur={() => setEditingField(null)} autoFocus>{availableSports.map((sport) => <option key={sport} value={sport}>{sport}</option>)}</select>
+              : <button className="profile-inline-trigger" onClick={() => setEditingField('sport')}>{sportInput || profile.sport}</button>
             : profile.sport}
         </dd>
       </div>
