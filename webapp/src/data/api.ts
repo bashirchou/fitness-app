@@ -55,6 +55,26 @@ export class ApiClient {
   getProfile = (userId?: string) => this.request<Profile>('GET', `/users/${userId || 'me'}`)
   getSports = () => this.request<string[]>('GET', '/sports')
   updateProfile = (patch: { username?: string; sport?: string; bioTag?: string }) => this.request<Profile>('PATCH', '/users/me', patch)
+  setAvatar = async (file: File) => {
+    const token = this.getToken()
+    let response: Response
+    try {
+      response = await fetch(this.getBaseUrl() + '/users/me/avatar', {
+        method: 'PUT',
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(file.type ? { 'Content-Type': file.type } : {}),
+        },
+        body: await file.arrayBuffer(),
+      })
+    } catch {
+      throw new Error('Cannot reach the server')
+    }
+    const data = await response.json().catch(() => null)
+    if (!response.ok) throw new Error(data?.error || `Request failed (${response.status})`)
+    return data as Profile
+  }
+  removeAvatar = () => this.request<Profile>('DELETE', '/users/me/avatar')
   toggleFollow = (userId: string) => this.request<{ isFollowing: boolean }>('POST', `/users/${userId}/follow`)
   getConversations = () => this.request<Conversation[]>('GET', '/conversations')
   getMessages = (userId: string) => this.request<Message[]>('GET', `/messages/${userId}`)

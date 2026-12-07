@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Camera } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useData } from '../data/context'
 import type { Profile } from '../data/types'
@@ -16,7 +17,9 @@ export function ProfilePage() {
   const [sportInput, setSportInput] = useState('')
   const [profileError, setProfileError] = useState<string | null>(null)
   const [savingProfile, setSavingProfile] = useState(false)
+  const [avatarSaving, setAvatarSaving] = useState(false)
   const [editingField, setEditingField] = useState<'username' | 'sport' | null>(null)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
   useEffect(() => { api.getProfile(params.userId).then(setProfile).catch(() => setProfile(null)) }, [api, params.userId])
   useEffect(() => {
     if (!profile?.isMe) return
@@ -59,8 +62,51 @@ export function ProfilePage() {
 
   const availableSports = sports.length ? sports : [profile.sport]
 
+  const uploadAvatar = async (file: File) => {
+    if (!profile.isMe) return
+    if (file.size > 2 * 1024 * 1024) {
+      setProfileError('Avatar must be 2 MB or smaller')
+      return
+    }
+    setAvatarSaving(true)
+    setProfileError(null)
+    try {
+      setProfile(await api.setAvatar(file))
+    } catch (err) {
+      setProfileError((err as Error).message)
+    } finally {
+      setAvatarSaving(false)
+    }
+  }
+
   return <Screen title="Profile" back><section className="profile">
-    <Avatar uri={profile.avatarUri} size={112} /><h2>{profile.username}</h2>
+    <div className="profile-avatar-wrap">
+      <Avatar uri={profile.avatarUri} size={112} />
+      {profile.isMe && <button
+        type="button"
+        className="profile-avatar-trigger"
+        onClick={() => fileInputRef.current?.click()}
+        disabled={avatarSaving}
+        aria-label="Change profile photo"
+      >
+        <Camera size={18} />
+      </button>}
+    </div>
+    <h2>{profile.username}</h2>
+    {profile.isMe && <>
+      <input
+        ref={fileInputRef}
+        className="profile-avatar-input"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          if (file) void uploadAvatar(file)
+          e.currentTarget.value = ''
+        }}
+      />
+      {avatarSaving ? <p className="profile-avatar-status">Uploading...</p> : null}
+    </>}
     <div className="profile-actions">{profile.isMe ? <><Button variant="light" onClick={() => navigate('/messages')}>Messages</Button><Button variant="light" onClick={() => navigate('/logs')}>Logs</Button></> : <><Button variant="light" onClick={async () => setProfile(await api.toggleFollow(profile.userId).then((r) => ({ ...profile, ...r })))}>{profile.isFollowing ? 'Unfollow' : 'Follow'}</Button><Button variant="light" onClick={() => navigate(`/chat/${profile.userId}`)}>Message</Button></>}</div>
     <dl className="profile-info">
       <div>

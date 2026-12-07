@@ -72,7 +72,10 @@ export function Screen({
       aria-label={`Open ${session?.user.username || 'Profile'} profile`}
     >
       <Avatar uri={session?.user.avatarUri || null} size={44} />
-      <span>{session?.user.username || 'Profile'}</span>
+      <span className="profile-corner-copy">
+        <strong>{session?.user.username || 'Profile'}</strong>
+        <small>{session?.user.email || ''}</small>
+      </span>
     </button>}
     {(linkedin || information) && <div className="auth-corner-icons">
       {linkedin && <a href="https://www.linkedin.com/in/labib-bashir-choudhury" target="_blank" rel="noopener noreferrer" aria-label="Open LinkedIn profile">
