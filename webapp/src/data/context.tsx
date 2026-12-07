@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ApiClient } from './api'
 import type { Session } from './types'
 
@@ -9,6 +9,7 @@ type ContextValue = {
   setApiUrl: (url: string) => void
   api: ApiClient
   session: Session | null
+  updateSessionUser: (patch: Partial<Session['user']>) => void
   login: (email: string, password: string) => Promise<void>
   signup: (email: string, password: string) => Promise<string>
   forgotPassword: (email: string) => Promise<string>
@@ -30,17 +31,27 @@ export function DataProvider({ children }: { children: ReactNode }) {
   urlRef.current = apiUrl
   const api = useMemo(() => new ApiClient(() => urlRef.current, () => tokenRef.current), [])
 
-  const start = (value: Session) => {
+  const start = useCallback((value: Session) => {
     tokenRef.current = value.token
     setSession(value)
     localStorage.setItem('fitness-session', JSON.stringify(value))
-  }
+  }, [])
+
+  const updateSessionUser = useCallback((patch: Partial<Session['user']>) => {
+    setSession((current) => {
+      if (!current) return current
+      const next = { ...current, user: { ...current.user, ...patch } }
+      localStorage.setItem('fitness-session', JSON.stringify(next))
+      return next
+    })
+  }, [])
 
   const value: ContextValue = {
     apiUrl,
     setApiUrl,
     api,
     session,
+    updateSessionUser,
     login: async (email, password) => start(await api.login(email, password)),
     signup: async (email, password) => (await api.signup(email, password)).message || 'Account created. Please confirm your email before logging in.',
     forgotPassword: async (email) => (await api.forgotPassword(email)).message || 'If an account exists for this email, we sent reset instructions.',

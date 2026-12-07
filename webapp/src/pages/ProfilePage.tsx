@@ -7,7 +7,7 @@ import { Avatar, Button, formatDate, Screen } from '../components/UI'
 const USERNAME_RE = /^[A-Za-z0-9_]{2,24}$/
 
 export function ProfilePage() {
-  const { api } = useData()
+  const { api, updateSessionUser } = useData()
   const params = useParams()
   const navigate = useNavigate()
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -22,7 +22,8 @@ export function ProfilePage() {
     if (!profile?.isMe) return
     setUsernameInput(profile.username)
     setSportInput(profile.sport)
-  }, [profile?.isMe, profile?.username, profile?.sport])
+    updateSessionUser({ username: profile.username, avatarUri: profile.avatarUri })
+  }, [profile?.isMe, profile?.username, profile?.sport, profile?.avatarUri, updateSessionUser])
   useEffect(() => { api.getSports().then(setSports).catch(() => setSports([])) }, [api])
   if (!profile) return <Screen title="Profile" back><p className="empty">Loading...</p></Screen>
 

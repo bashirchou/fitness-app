@@ -5,6 +5,7 @@ const { hashPassword, verifyPassword, signToken } = require('../auth');
 const { HttpError, wrap } = require('../http');
 const { verifyGoogleToken } = require('../google');
 const { sendPasswordResetEmail, sendSignupConfirmationEmail } = require('../email');
+const { avatarUrl } = require('../avatars');
 
 const router = express.Router();
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -19,7 +20,7 @@ const VERIFY_DAILY_LIMIT = 10;
 const VERIFY_IP_PER_MINUTE_LIMIT = 5;
 const VERIFY_IP_PER_HOUR_LIMIT = 30;
 
-const publicUser = (row) => ({ id: String(row.id), email: row.email, username: row.username });
+const publicUser = (req, row) => ({ id: String(row.id), email: row.email, username: row.username, avatarUri: avatarUrl(req, row.avatar_url) });
 
 let dummyHash;
 const getDummyHash = () => (dummyHash ||= hashPassword('not-a-real-password'));
@@ -165,13 +166,13 @@ router.post(
       const candidate = attempt === 0 ? base : `${base}${Math.floor(Math.random() * 900 + 100)}`;
       try {
         const { rows } = await pool.query(
-          'INSERT INTO users (email, username, password_hash) VALUES ($1, $2, $3) RETURNING id, email, username',
+          'INSERT INTO users (email, username, password_hash) VALUES ($1, $2, $3) RETURNING id, email, username, avatar_url',
           [email, candidate, hash],
         );
         await issueVerificationEmail(rows[0].id, rows[0].email);
         return res.status(201).json({
           ok: true,
-          user: publicUser(rows[0]),
+          user: publicUser(req, rows[0]),
           message: 'Account created. Please confirm your email before logging in.',
         });
       } catch (err) {
@@ -332,7 +333,7 @@ router.post(
     const { email, password } = req.body || {};
     if (typeof email !== 'string' || typeof password !== 'string') throw new HttpError(400, 'email and password required');
     const normalizedEmail = email.trim().toLowerCase();
-    const { rows } = await pool.query('SELECT id, email, username, password_hash, email_confirmed_at FROM users WHERE email = $1', [normalizedEmail]);
+    const { rows } = await pool.query('SELECT id, email, username, avatar_url, password_hash, email_confirmed_at FROM users WHERE email = $1', [normalizedEmail]);
     // Unknown emails still pay for one hash check, so response time does not reveal which emails exist.
     // Google-only accounts have no password hash; they also get the dummy check so nothing differs in timing.
     const passwordOk = await verifyPassword(password, (rows[0] && rows[0].password_hash) || (await getDummyHash()));
@@ -345,7 +346,7 @@ router.post(
       }
       throw new HttpError(403, 'please confirm your email before logging in');
     }
-    res.json({ token: signToken(rows[0].id), user: publicUser(rows[0]) });
+    res.json({ token: signToken(rows[0].id), user: publicUser(req, rows[0]) });
   }),
 );
 
@@ -357,9 +358,9 @@ router.post(
     if (typeof idToken !== 'string' || !idToken || idToken.length > 5000) throw new HttpError(400, 'idToken is required');
     const google = await verifyGoogleToken(idToken);
 
-    const findByGoogle = () => pool.query('SELECT id, email, username FROM users WHERE google_sub = $1', [google.sub]);
+    const findByGoogle = () => pool.query('SELECT id, email, username, avatar_url FROM users WHERE google_sub = $1', [google.sub]);
     const known = await findByGoogle();
-    if (known.rows[0]) return res.json({ token: signToken(known.rows[0].id), user: publicUser(known.rows[0]) });
+    if (known.rows[0]) return res.json({ token: signToken(known.rows[0].id), user: publicUser(req, known.rows[0]) });
     if (!SIGN_UP_ENABLED) throw new HttpError(403, 'sign up is disabled');
 
     const clean = (s) => s.replace(/[^A-Za-z0-9_]/g, '').slice(0, 20);
@@ -368,15 +369,15 @@ router.post(
       const candidate = attempt === 0 ? base : `${base}${Math.floor(Math.random() * 900 + 100)}`;
       try {
         const { rows } = await pool.query(
-          'INSERT INTO users (email, username, google_sub, avatar_url, email_confirmed_at) VALUES ($1, $2, $3, $4, now()) RETURNING id, email, username',
+          'INSERT INTO users (email, username, google_sub, avatar_url, email_confirmed_at) VALUES ($1, $2, $3, $4, now()) RETURNING id, email, username, avatar_url',
           [google.email, candidate, google.sub, google.picture],
         );
-        return res.status(201).json({ token: signToken(rows[0].id), user: publicUser(rows[0]) });
+        return res.status(201).json({ token: signToken(rows[0].id), user: publicUser(req, rows[0]) });
       } catch (err) {
         if (err.code !== '23505') throw err;
         // Two requests for the same Google user at once: the other one created the account, so use it.
         const raced = await findByGoogle();
-        if (raced.rows[0]) return res.json({ token: signToken(raced.rows[0].id), user: publicUser(raced.rows[0]) });
+        if (raced.rows[0]) return res.json({ token: signToken(raced.rows[0].id), user: publicUser(req, raced.rows[0]) });
         // Never merge into an existing password account: its email was never verified, so merging
         // would let someone pre-register another person's email and keep access after they sign in.
         if (String(err.constraint).includes('email')) throw new HttpError(409, 'this email already has a password account');
@@ -411,10 +412,10 @@ router.post(
       const candidate = attempt === 0 ? base : `${base}${Math.floor(Math.random() * 900 + 100)}`;
       try {
         const { rows } = await pool.query(
-          'INSERT INTO users (email, username, password_hash, email_confirmed_at) VALUES ($1, $2, $3, now()) RETURNING id, email, username',
+          'INSERT INTO users (email, username, password_hash, email_confirmed_at) VALUES ($1, $2, $3, now()) RETURNING id, email, username, avatar_url',
           [email, candidate, hash],
         );
-        return res.status(201).json({ user: publicUser(rows[0]) });
+        return res.status(201).json({ user: publicUser(req, rows[0]) });
       } catch (err) {
         if (err.code !== '23505') throw err;
         if (username !== undefined) throw new HttpError(409, 'email or username already taken');

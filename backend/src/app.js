@@ -23,19 +23,21 @@ app.use(createIpRateLimiter());
 app.get('/', (req, res) => res.json({ name: 'Fitness App' }));
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
-// Profile pictures are public by address so an <Image> can load them without a login header. The
-// file names are 32 random hex characters, so they cannot be guessed, and each upload gets a new name,
-// which is why they can be cached for a year. `nosniff` stops a browser guessing a different file type.
-app.use(
-  '/avatars',
-  express.static(uploadDir(), {
-    index: false,
-    fallthrough: false,
-    maxAge: '1y',
-    immutable: true,
-    setHeaders: (res) => res.set('X-Content-Type-Options', 'nosniff'),
-  }),
-);
+if (String(process.env.AVATAR_STORAGE || 'local').toLowerCase() === 'local') {
+  // Profile pictures are public by address so an <Image> can load them without a login header. The
+  // file names are 32 random hex characters, so they cannot be guessed, and each upload gets a new name,
+  // which is why they can be cached for a year. `nosniff` stops a browser guessing a different file type.
+  app.use(
+    '/avatars',
+    express.static(uploadDir(), {
+      index: false,
+      fallthrough: false,
+      maxAge: '1y',
+      immutable: true,
+      setHeaders: (res) => res.set('X-Content-Type-Options', 'nosniff'),
+    }),
+  );
+}
 
 app.use('/auth', require('./routes/auth'));
 app.use(requireAuth);

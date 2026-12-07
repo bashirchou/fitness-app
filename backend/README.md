@@ -45,7 +45,14 @@ cannot end up inside an image). Tests are not in the image either, because the D
 | `DATABASE_URL` | How to connect to Postgres | `docker-compose.yml` |
 | `AUTH_SECRET` | Secret used to sign login tokens. **Required in production.** | `docker-compose.yml` (dev placeholder) |
 | `GOOGLE_CLIENT_ID` | Google OAuth client id(s), comma separated. Empty turns Google sign-in off. | shell, when starting compose |
+| `AVATAR_STORAGE` | Avatar storage backend: `local` (default) or `r2`. | optional |
 | `UPLOAD_DIR` | Folder for uploaded profile pictures (default `./uploads`) | the `Dockerfile` (`/app/uploads`) |
+| `R2_ACCOUNT_ID` | Cloudflare account id used for the R2 API endpoint (`<account>.r2.cloudflarestorage.com`). Required when `AVATAR_STORAGE=r2`. | optional |
+| `R2_BUCKET` | R2 bucket name for avatar objects. Required when `AVATAR_STORAGE=r2`. | optional |
+| `R2_ACCESS_KEY_ID` | R2 access key id. Required when `AVATAR_STORAGE=r2`. | optional |
+| `R2_SECRET_ACCESS_KEY` | R2 secret access key. Required when `AVATAR_STORAGE=r2`. | optional |
+| `R2_PUBLIC_URL` | Public base URL used to serve avatar files. Required when `AVATAR_STORAGE=r2`. | optional |
+| `AVATAR_CHANGES_PER_DAY` | Per-account profile-picture change cap in a rolling 24-hour window (default `5`). | optional |
 | `PUBLIC_URL` | Public address of the API, used to build picture links. Default: the address the request came in on. | optional, set when deployed behind a proxy |
 | `EMAIL_PROVIDER` | Keep as `resend` for this project. | optional |
 | `EMAIL_FROM` | Sender shown to users, for example `MyApp <onboarding@resend.dev>` for testing. | optional |
@@ -87,6 +94,14 @@ This backend includes two layers:
    - Resend IP throttle: 5/minute and 30/hour.
    - Per-account resend cooldown: one verification email per 2 minutes.
    - Per-account resend daily cap: 10 verification emails per 24 hours.
+4. Avatar change controls:
+   - Per-account cap on avatar set/remove operations.
+   - Default: 5 avatar changes per rolling 24 hours.
+   - Limit is configurable through `AVATAR_CHANGES_PER_DAY`.
+
+Avatar storage:
+- `AVATAR_STORAGE=local`: keeps avatar files on backend disk and serves them from `/avatars`.
+- `AVATAR_STORAGE=r2`: uploads avatar files to Cloudflare R2 and returns URL-based avatars using `R2_PUBLIC_URL`.
 
 ## The API at a glance
 Everything except the first five rows needs a login token (`Authorization: Bearer <token>`).
@@ -107,5 +122,5 @@ Everything except the first five rows needs a login token (`Authorization: Beare
 | `GET /users`, `GET /users/:id` | Search lifters, view a profile (`me` for yourself) |
 | `POST /users/:id/follow` | Follow or unfollow |
 | `GET /sports`, `PATCH /users/me` | Sports list; edit your username, sport and about text |
-| `PUT /users/me/avatar`, `DELETE /users/me/avatar` | Upload (raw jpeg/png/webp, max 2 MB) or remove your profile picture |
+| `PUT /users/me/avatar`, `DELETE /users/me/avatar` | Upload (raw jpeg/png/webp, max 2 MB) or remove your profile picture (rate-limited per account) |
 | `GET /conversations`, `GET /messages/:userId`, `POST /messages/:userId` | Inbox, one chat, send a message |

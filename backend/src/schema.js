@@ -88,6 +88,15 @@ CREATE TABLE IF NOT EXISTS auth_request_events (
 );
 
 CREATE INDEX IF NOT EXISTS idx_auth_request_events_lookup ON auth_request_events (event_type, ip_addr, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS avatar_change_events (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  action TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_avatar_change_events_user ON avatar_change_events (user_id, created_at DESC);
 `;
 
 const EXERCISES = ['Bench Press', 'Squat', 'Deadlift', 'Overhead Press', 'Barbell Row'];

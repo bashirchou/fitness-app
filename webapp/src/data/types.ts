@@ -1,4 +1,4 @@
-export type Session = { token: string; user: { id: string; email: string; username: string } };
+export type Session = { token: string; user: { id: string; email: string; username: string; avatarUri: string | null } };
 export type SetEntry = { setNumber: number; weight: number; reps: number };
 export type LogEntry = { id: string; userId: string; username: string; dateIso: string; exerciseName: string; notes: string | null; sets: SetEntry[] };
 export type Paged<T> = { items: T[]; page: number; pageCount: number };

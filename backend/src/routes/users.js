@@ -6,6 +6,7 @@ const { MAX_BYTES, IMAGE_TYPES, saveAvatarFile, deleteAvatarFile, avatarUrl } = 
 const router = express.Router();
 const LIFTS = { 'Bench Press': 'bench', Squat: 'squat', Deadlift: 'deadlift' };
 const SPORTS = ['Weightlifting', 'Powerlifting', 'Bodybuilding', 'CrossFit', 'Running', 'Cycling', 'Swimming', 'Yoga', 'Other'];
+const AVATAR_CHANGES_PER_DAY = Math.max(1, Number(process.env.AVATAR_CHANGES_PER_DAY || 5));
 
 const summary = (req, row) => ({
   userId: String(row.id),
@@ -13,6 +14,20 @@ const summary = (req, row) => ({
   avatarUri: avatarUrl(req, row.avatar_url),
   sport: row.sport,
 });
+
+async function assertAvatarChangeAllowed(client, userId) {
+  await client.query('SELECT pg_advisory_xact_lock($1)', [Number(userId)]);
+  const { rows } = await client.query(
+    `SELECT COUNT(*)::int AS used
+     FROM avatar_change_events
+     WHERE user_id = $1 AND created_at >= now() - interval '24 hours'`,
+    [userId],
+  );
+  const used = rows[0] ? rows[0].used : 0;
+  if (used >= AVATAR_CHANGES_PER_DAY) {
+    throw new HttpError(429, `avatar change limit reached (${AVATAR_CHANGES_PER_DAY} per 24 hours)`);
+  }
+}
 
 // One profile as the app sees it. Used by the profile page and by every endpoint that edits a profile.
 async function loadProfile(req, id) {
@@ -114,13 +129,23 @@ router.put(
   wrap(async (req, res) => {
     if (!Buffer.isBuffer(req.body) || !req.body.length) throw new HttpError(415, 'send a jpeg, png or webp image');
     const stored = await saveAvatarFile(req.body);
+    const client = await pool.connect();
+    let previousAvatar = null;
     try {
-      const { rows } = await pool.query('SELECT avatar_url FROM users WHERE id = $1', [req.userId]);
-      await pool.query('UPDATE users SET avatar_url = $1 WHERE id = $2', [stored, req.userId]);
-      await deleteAvatarFile(rows[0] && rows[0].avatar_url);
+      await client.query('BEGIN');
+      await assertAvatarChangeAllowed(client, req.userId);
+      const { rows } = await client.query('SELECT avatar_url FROM users WHERE id = $1 FOR UPDATE', [req.userId]);
+      previousAvatar = rows[0] && rows[0].avatar_url;
+      await client.query('UPDATE users SET avatar_url = $1 WHERE id = $2', [stored, req.userId]);
+      await client.query('INSERT INTO avatar_change_events (user_id, action) VALUES ($1, $2)', [req.userId, 'set']);
+      await client.query('COMMIT');
+      await deleteAvatarFile(previousAvatar);
     } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
       await deleteAvatarFile(stored);
       throw err;
+    } finally {
+      client.release();
     }
     res.json(await loadProfile(req, req.userId));
   }),
@@ -129,9 +154,25 @@ router.put(
 router.delete(
   '/users/me/avatar',
   wrap(async (req, res) => {
-    const { rows } = await pool.query('SELECT avatar_url FROM users WHERE id = $1', [req.userId]);
-    await pool.query('UPDATE users SET avatar_url = NULL WHERE id = $1', [req.userId]);
-    await deleteAvatarFile(rows[0] && rows[0].avatar_url);
+    const client = await pool.connect();
+    let previousAvatar = null;
+    try {
+      await client.query('BEGIN');
+      const { rows } = await client.query('SELECT avatar_url FROM users WHERE id = $1 FOR UPDATE', [req.userId]);
+      previousAvatar = rows[0] && rows[0].avatar_url;
+      if (previousAvatar) {
+        await assertAvatarChangeAllowed(client, req.userId);
+        await client.query('UPDATE users SET avatar_url = NULL WHERE id = $1', [req.userId]);
+        await client.query('INSERT INTO avatar_change_events (user_id, action) VALUES ($1, $2)', [req.userId, 'remove']);
+      }
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+    await deleteAvatarFile(previousAvatar);
     res.json(await loadProfile(req, req.userId));
   }),
 );

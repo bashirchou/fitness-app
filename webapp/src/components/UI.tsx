@@ -71,7 +71,7 @@ export function Screen({
       onClick={() => navigate('/profile')}
       aria-label={`Open ${session?.user.username || 'Profile'} profile`}
     >
-      <Avatar uri={null} size={44} />
+      <Avatar uri={session?.user.avatarUri || null} size={44} />
       <span>{session?.user.username || 'Profile'}</span>
     </button>}
     {(linkedin || information) && <div className="auth-corner-icons">
