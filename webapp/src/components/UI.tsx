@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { useData } from '../data/context'
 import linkedInIcon from '../assets/linkedin-icon-2.svg'
 import informationIcon from '../assets/information.svg'
 
@@ -11,6 +12,7 @@ export function Screen({
   children,
   linkedin = false,
   information = true,
+  profileCard = true,
   fallback = '/',
 }: {
   title: string
@@ -19,10 +21,12 @@ export function Screen({
   children: ReactNode
   linkedin?: boolean
   information?: boolean
+  profileCard?: boolean
   fallback?: string
 }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  const { session } = useData()
 
   const handleBack = () => {
     const routerHistoryIndex = window.history.state?.idx
@@ -52,6 +56,8 @@ export function Screen({
     navigate(parentPath || fallback, { replace: true })
   }
 
+  const showProfileCard = profileCard && !!session
+
   return <main className="app-shell">
     <header className="top-banner">
       {back && <button className="back-button" onClick={handleBack} aria-label="Back"><ArrowLeft /></button>}
@@ -59,6 +65,15 @@ export function Screen({
       {action && <div className="banner-action">{action}</div>}
     </header>
     <div className="screen-content">{children}</div>
+    {showProfileCard && <button
+      type="button"
+      className="profile-corner-card"
+      onClick={() => navigate('/profile')}
+      aria-label={`Open ${session?.user.username || 'Profile'} profile`}
+    >
+      <Avatar uri={null} size={44} />
+      <span>{session?.user.username || 'Profile'}</span>
+    </button>}
     {(linkedin || information) && <div className="auth-corner-icons">
       {linkedin && <a href="https://www.linkedin.com/in/labib-bashir-choudhury" target="_blank" rel="noopener noreferrer" aria-label="Open LinkedIn profile">
         <img src={linkedInIcon} alt="LinkedIn" />

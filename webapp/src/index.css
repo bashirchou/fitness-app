@@ -26,6 +26,28 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 	gap: 10px;
 	z-index: 3;
 }
+.profile-corner-card {
+	position: absolute;
+	left: 42px;
+	bottom: 24px;
+	height: 56px;
+	padding: 6px 12px 6px 6px;
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	border: 1px solid #0a0a0a;
+	background: #2f2f2f;
+	color: #fff;
+	z-index: 3;
+}
+.profile-corner-card span {
+	font-size: 24px;
+	line-height: 1;
+	text-transform: uppercase;
+}
+.profile-corner-card .avatar {
+	border-width: 2px;
+}
 .auth-corner-icons img {
 	width: 2.4em;
 	height: 2.4em;
@@ -38,6 +60,11 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 }
 
 @media (min-width: 601px) {
+	.profile-corner-card {
+		position: fixed;
+		left: 20px;
+		bottom: 20px;
+	}
 	.auth-corner-icons {
 		position: fixed;
 		right: 20px;
@@ -104,4 +131,4 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .calendar { max-width: 470px; margin: 0 auto; }.month-row { display: grid; grid-template-columns: 50px 1fr 50px; align-items: center; text-align: center; }.month-row button { border: 0; background: transparent; color: #fff; font-size: 38px; }.weekdays, .days { display: grid; grid-template-columns: repeat(7, 1fr); }.weekdays b { text-align: center; height: 36px; }.days button, .days span { aspect-ratio: 1; margin: 3px; border: 1px solid #0a0a0a; background: transparent; color: #fff; }.days button:hover { background: #c73535; }
 .settings { display: flex; flex-direction: column; gap: 18px; }.segmented { display: grid; grid-template-columns: 1fr 1fr; }.segmented button { height: 52px; border: 0; background: #d9d9d9; color: #0b0b0b; }.segmented button.active { background: #c73535; color: #fff; }.settings label { display: grid; gap: 8px; }.status { color: #23a32f; }
 .information-summary { padding: 12px 14px; }
-@media (max-width: 600px) { .screen-content { padding: 20px 16px 24px; }.top-banner { height: 92px; }.top-banner h1 { font-size: 34px; }.screen-content { min-height: calc(100vh - 92px); }.bottom-controls { left: 16px; right: 16px; }.chat-input { left: 16px; right: 16px; }.banner-action { right: 8px; }.log-row { font-size: 17px; }.auth-corner-icons { right: 16px; bottom: 16px; } }
+@media (max-width: 600px) { .screen-content { padding: 20px 16px 24px; }.top-banner { height: 92px; }.top-banner h1 { font-size: 34px; }.screen-content { min-height: calc(100vh - 92px); }.bottom-controls { left: 16px; right: 16px; }.chat-input { left: 16px; right: 16px; }.banner-action { right: 8px; }.log-row { font-size: 17px; }.profile-corner-card { left: 16px; bottom: 16px; }.auth-corner-icons { right: 16px; bottom: 16px; } }
