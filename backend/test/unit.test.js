@@ -154,14 +154,18 @@ describe('profile pictures: helpers', () => {
 
   let dir;
   const saved = process.env.UPLOAD_DIR;
+  const savedStorage = process.env.AVATAR_STORAGE;
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'avatar-unit-'));
     process.env.UPLOAD_DIR = dir;
+    process.env.AVATAR_STORAGE = 'local';
   });
   afterEach(() => {
     fs.rmSync(dir, { recursive: true, force: true });
     if (saved === undefined) delete process.env.UPLOAD_DIR;
     else process.env.UPLOAD_DIR = saved;
+    if (savedStorage === undefined) delete process.env.AVATAR_STORAGE;
+    else process.env.AVATAR_STORAGE = savedStorage;
   });
 
   test('detectImageType reads the first bytes, not a file name', () => {

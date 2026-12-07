@@ -13,6 +13,7 @@ const os = require('node:os');
 const path = require('node:path');
 const UPLOADS = fs.mkdtempSync(path.join(os.tmpdir(), 'fitness-uploads-'));
 process.env.UPLOAD_DIR = UPLOADS;
+process.env.AVATAR_STORAGE = 'local';
 
 if (TEST_DB) {
   if (!/_test(\?.*)?$/.test(TEST_DB)) throw new Error('TEST_DATABASE_URL must point to a database whose name ends in _test');
@@ -101,7 +102,7 @@ describeDb('API with a real database', () => {
       const res = await request(app).post('/auth/signup').send({ email: 'Alice@Example.com', password: 'secret12', username: 'alice' });
       expect(res.status).toBe(201);
       expect(res.body.ok).toBe(true);
-      expect(res.body.user).toEqual({ id: expect.any(String), email: 'alice@example.com', username: 'alice' });
+      expect(res.body.user).toEqual({ id: expect.any(String), email: 'alice@example.com', username: 'alice', avatarUri: null });
       const blocked = await request(app).post('/auth/login').send({ email: 'alice@example.com', password: 'secret12' });
       expect(blocked.status).toBe(403);
       expect(blocked.body.error).toBe('please confirm your email before logging in');
@@ -185,7 +186,7 @@ describeDb('API with a real database', () => {
       verifyGoogleToken.mockResolvedValue(gina);
       const res = await google();
       expect(res.status).toBe(201);
-      expect(res.body.user).toEqual({ id: expect.any(String), email: 'gina@gmail.com', username: 'GinaLift' });
+      expect(res.body.user).toEqual({ id: expect.any(String), email: 'gina@gmail.com', username: 'GinaLift', avatarUri: 'https://img.example/gina.jpg' });
       const me = await request(app).get('/users/me').set('Authorization', `Bearer ${res.body.token}`);
       expect(me.body).toMatchObject({ username: 'GinaLift', avatarUri: 'https://img.example/gina.jpg', isMe: true });
       expect(verifyGoogleToken).toHaveBeenCalledWith('token-from-google');
