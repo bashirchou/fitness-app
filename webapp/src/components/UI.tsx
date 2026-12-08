@@ -97,7 +97,10 @@ export function Button({ variant = 'light', className = '', children, ...props }
 }
 
 export function Avatar({ uri, size = 72 }: { uri?: string | null; size?: number }) {
-  return uri ? <img className="avatar" src={uri} style={{ width: size, height: size }} alt="" /> : <div className="avatar avatar-fallback" style={{ width: size, height: size }}><span>◎</span></div>
+  const fallbackSize = Math.max(18, Math.round(size * 0.62))
+  return uri
+    ? <img className="avatar" src={uri} style={{ width: size, height: size }} alt="" />
+    : <div className="avatar avatar-fallback" style={{ width: size, height: size, fontSize: fallbackSize }}><span>◎</span></div>
 }
 
 export function formatDate(value: string) { return new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`)) }
