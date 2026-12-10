@@ -5,7 +5,7 @@ const ITEMS = ["Logs", "Calendar", "Explore", "Profile", "Messages"];
 
 export default function Menu({ navigation }: any) {
   return (
-    <Screen title="Fitness App">
+    <Screen title="RivAlly Fitness">
       {ITEMS.map((name) => (
         <Button
           key={name}

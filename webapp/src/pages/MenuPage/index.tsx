@@ -15,7 +15,7 @@ export function MenuPage() {
     }
     navigate(`/${item.toLowerCase()}`)
   }
-  return <Screen title="Fitness App">
+  return <Screen title="RivAlly Fitness">
     <nav className="menu-list">{MENU_ITEMS.map((item) =>
       <Button key={item} variant="light" onClick={() => handleNavigation(item)}>{item}</Button>
     )}

@@ -20,7 +20,7 @@ app.use((req, res, next) => {
 
 app.use(createIpRateLimiter());
 
-app.get('/', (req, res) => res.json({ name: 'Fitness App' }));
+app.get('/', (req, res) => res.json({ name: 'Rivally Fitness' }));
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
 if (String(process.env.AVATAR_STORAGE || 'local').toLowerCase() === 'local') {

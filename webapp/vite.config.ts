@@ -11,9 +11,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['fitness-icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'],
       manifest: {
-        id: '/',
-        name: 'Fitness App',
-        short_name: 'Fitness',
+        name: 'RivAlly Fitness',
+        short_name: 'RivAlly',
         description: 'Track workouts, exercise logs, progress, and conversations.',
         categories: ['health', 'fitness', 'lifestyle'],
         theme_color: '#982929',

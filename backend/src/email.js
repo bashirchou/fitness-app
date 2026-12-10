@@ -1,4 +1,6 @@
 const { Resend } = require('resend');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const APP_NAME = process.env.APP_NAME || 'MyApp';
 const FRONTEND_URL = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
@@ -22,30 +24,26 @@ async function sendEmail({ to, subject, html }) {
   return true;
 }
 
+function escapeHtmlAttribute(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function renderEmailTemplate(templateName, actionUrl) {
+  const templatePath = path.join(__dirname, 'templates', templateName);
+  const template = fs.readFileSync(templatePath, 'utf8');
+  return template.replaceAll('{{ACTION_URL}}', escapeHtmlAttribute(actionUrl));
+}
+
 function passwordResetHtml(resetUrl) {
-  return `
-    <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 28px; color: #0f172a;">
-      <p style="margin: 0 0 8px; color: #64748b; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase;">${APP_NAME}</p>
-      <h1 style="margin: 0 0 18px; font-size: 28px;">Reset your password</h1>
-      <p style="margin: 0 0 14px;">Hi there,</p>
-      <p style="margin: 0 0 22px;">We received a request to reset your password. Click below to choose a new one.</p>
-      <a href="${resetUrl}" style="display: inline-block; background: #2563eb; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 700;">Reset Password</a>
-      <p style="margin: 22px 0 0;">If you did not request this, you can safely ignore this email.</p>
-      <p style="margin: 8px 0 0; color: #475569;">This link expires in 15 minutes.</p>
-    </div>
-  `;
+  return renderEmailTemplate('reset-password.html', resetUrl);
 }
 
 function signupConfirmationHtml(confirmUrl) {
-  return `
-    <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 28px; color: #0f172a;">
-      <p style="margin: 0 0 8px; color: #64748b; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase;">${APP_NAME}</p>
-      <h1 style="margin: 0 0 18px; font-size: 28px;">Confirm your email</h1>
-      <p style="margin: 0 0 22px;">Welcome to ${APP_NAME}. Confirm your email address to secure your account.</p>
-      <a href="${confirmUrl}" style="display: inline-block; background: #16a34a; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 700;">Confirm Email</a>
-      <p style="margin: 22px 0 0; color: #475569;">This link expires in 24 hours.</p>
-    </div>
-  `;
+  return renderEmailTemplate('confirm-email.html', confirmUrl);
 }
 
 function resetUrl(token) {

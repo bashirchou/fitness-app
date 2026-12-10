@@ -11,7 +11,7 @@ describe('app basics', () => {
 
   test('GET / returns the app name', async () => {
     const res = await request(app).get('/');
-    expect(res.body).toEqual({ name: 'Fitness App' });
+    expect(res.body).toEqual({ name: 'Rivally Fitness' });
   });
 
   test.each(['/logs', '/logs/dates', '/feed', '/conversations', '/users', '/users/me', '/exercises', '/sports', '/messages/1'])(
