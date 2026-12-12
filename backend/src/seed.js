@@ -60,39 +60,44 @@ const CONVERSATIONS = {
 
 async function seedDemoData() {
   const { rows } = await pool.query('SELECT COUNT(*)::int AS n FROM users');
-  if (rows[0].n > 0) return;
 
-  const hash = await hashPassword(DEMO_PASSWORD);
-  const ids = {};
-  const users = [{ username: 'Labib', joined: '1998-11-11' }, ...OTHERS.map((o) => ({ username: o.username, joined: '2024-03-01' }))];
-  for (const u of users) {
-    const r = await pool.query(
-      'INSERT INTO users (email, username, password_hash, created_at) VALUES ($1, $2, $3, $4) RETURNING id',
-      [`${u.username.toLowerCase()}@example.com`, u.username, hash, u.joined],
-    );
-    ids[u.username] = r.rows[0].id;
-  }
+  if (rows[0].n === 0) {
+    const hash = await hashPassword(DEMO_PASSWORD);
+    const ids = {};
+    const users = [{ username: 'Labib', joined: '1998-11-11' }, ...OTHERS.map((o) => ({ username: o.username, joined: '2024-03-01' }))];
+    for (const u of users) {
+      const r = await pool.query(
+        'INSERT INTO users (email, username, password_hash, created_at) VALUES ($1, $2, $3, $4) RETURNING id',
+        [`${u.username.toLowerCase()}@example.com`, u.username, hash, u.joined],
+      );
+      ids[u.username] = r.rows[0].id;
+    }
 
-  await withTransaction(async (client) => {
-    for (const log of labibLogs()) await saveLog(client, ids.Labib, log);
-    for (const o of OTHERS) {
-      for (const [exercise, day, weight, reps] of o.logs) {
-        await saveLog(client, ids[o.username], { exercise, date: nov(day), notes: null, sets: [{ weight, reps }] });
+    await withTransaction(async (client) => {
+      for (const log of labibLogs()) await saveLog(client, ids.Labib, log);
+      for (const o of OTHERS) {
+        for (const [exercise, day, weight, reps] of o.logs) {
+          await saveLog(client, ids[o.username], { exercise, date: nov(day), notes: null, sets: [{ weight, reps }] });
+        }
+      }
+    });
+
+    await pool.query('INSERT INTO follows (follower_id, followee_id) VALUES ($1, $2)', [ids.Labib, ids.Jake]);
+    for (const list of Object.values(CONVERSATIONS)) {
+      for (const [from, to, body, minutesAgo, read] of list) {
+        await pool.query(
+          `INSERT INTO messages (sender_id, recipient_id, body, created_at, read_at)
+           VALUES ($1, $2, $3, now() - make_interval(mins => $4), CASE WHEN $5 THEN now() ELSE NULL END)`,
+          [ids[from], ids[to], body, minutesAgo, read],
+        );
       }
     }
-  });
-
-  await pool.query('INSERT INTO follows (follower_id, followee_id) VALUES ($1, $2)', [ids.Labib, ids.Jake]);
-  for (const list of Object.values(CONVERSATIONS)) {
-    for (const [from, to, body, minutesAgo, read] of list) {
-      await pool.query(
-        `INSERT INTO messages (sender_id, recipient_id, body, created_at, read_at)
-         VALUES ($1, $2, $3, now() - make_interval(mins => $4), CASE WHEN $5 THEN now() ELSE NULL END)`,
-        [ids[from], ids[to], body, minutesAgo, read],
-      );
-    }
+    console.log(`Seeded demo data. Log in as labib@example.com / ${DEMO_PASSWORD}`);
   }
-  console.log(`Seeded demo data. Log in as labib@example.com / ${DEMO_PASSWORD}`);
+
+  await pool.query(
+    "UPDATE users SET email_confirmed_at = now() WHERE email_confirmed_at IS NULL AND email LIKE '%@example.com'",
+  );
 }
 
 module.exports = { seedDemoData };
