@@ -1,8 +1,9 @@
+import './style.scss'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Screen } from '../components/UI'
+import { Screen } from '../../components/UI'
 
-export function CalendarPage() {
+export function Calendar() {
   const navigate = useNavigate()
   const [date, setDate] = useState(new Date())
   const year = date.getFullYear()

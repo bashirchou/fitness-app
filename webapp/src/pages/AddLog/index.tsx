@@ -3,7 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useData } from '../../data/context'
 import { Button, Screen } from '../../components/UI'
 import { LoadingComponent } from '../../components/LoadingComponent'
-import { ExerciseSet } from './type'
+import type { ExerciseSet } from './type'
+import './style.scss'
 
 const createDefaultSet = (): ExerciseSet => ({
   weight: '135',
@@ -202,7 +203,9 @@ export function AddLog() {
             <b>Set {index + 1}</b>
 
             <input
-              type="number"
+              type="text"
+              inputMode="decimal"
+              pattern="[0-9]*([.][0-9]+)?"
               value={set.weight}
               onChange={(e) => updateSet(index, 'weight', e.target.value)}
             />
@@ -210,7 +213,9 @@ export function AddLog() {
             <span>x</span>
 
             <input
-              type="number"
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
               value={set.reps}
               onChange={(e) => updateSet(index, 'reps', e.target.value)}
             />
@@ -222,7 +227,7 @@ export function AddLog() {
         ))}
 
         <Button variant="dark" onClick={addSet}>
-          + add set
+          add set
         </Button>
 
         {error && <p className="form-error">{error}</p>}

@@ -1,12 +1,13 @@
+import './style.scss'
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { useData } from '../data/context'
-import { connectRealtime } from '../data/realtime'
-import type { Message } from '../data/types'
-import { Button, Screen } from '../components/UI'
-import { LoadingComponent } from '../components/LoadingComponent'
+import { useData } from '../../data/context'
+import { connectRealtime } from '../../data/realtime'
+import type { Message } from '../../data/types'
+import { Button, Screen } from '../../components/UI'
+import { LoadingComponent } from '../../components/LoadingComponent'
 
-export function ChatPage() {
+export function Chat() {
   const { api, apiUrl, session } = useData()
   const { userId = '' } = useParams()
   const [messages, setMessages] = useState<Message[]>([])

@@ -2,7 +2,7 @@ import { Screen } from '../../components/UI'
 import grad from '../../assets/grad.png'
 import diamond from '../../assets/diamond.png'
 import bench from '../../assets/315.png'
-import './styles.scss'
+import './style.scss'
 
 export function AboutMe() {
 

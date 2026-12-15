@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Button, Field, Screen } from '../components/UI'
-import { useData } from '../data/context'
+import { Button, Field, Screen } from '../../components/UI'
+import { useData } from '../../data/context'
+import './style.scss'
 
-export function ResetPasswordPage() {
+export function ResetPassword() {
   const { resetPassword } = useData()
   const [params] = useSearchParams()
   const token = params.get('token') || ''

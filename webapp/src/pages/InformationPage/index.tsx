@@ -3,8 +3,9 @@ import { Button, Screen } from '../../components/UI'
 import ENTRIES from './const'
 import { AboutMe } from '../AboutMe'
 import { AboutApp } from '../AboutApp'
+import './style.scss'
 
-export function InformationPage() {
+export function Information() {
   const navigate = useNavigate()
   const { entryId } = useParams()
 

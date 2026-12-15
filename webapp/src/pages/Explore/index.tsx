@@ -1,13 +1,14 @@
+import './style.scss'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useData } from '../data/context'
-import type { LogEntry } from '../data/types'
-import { Avatar, Button, formatDate, Screen } from '../components/UI'
-import { LoadingComponent } from '../components/LoadingComponent'
+import { useData } from '../../data/context'
+import type { LogEntry } from '../../data/types'
+import { Avatar, Button, formatDate, Screen } from '../../components/UI'
+import { LoadingComponent } from '../../components/LoadingComponent'
 
 type UserSummary = { userId: string; username: string; avatarUri: string | null; sport: string }
 
-export function ExplorePage() {
+export function Explore() {
   const { api } = useData()
   const navigate = useNavigate()
   const [tab, setTab] = useState<'feed' | 'users'>('feed')

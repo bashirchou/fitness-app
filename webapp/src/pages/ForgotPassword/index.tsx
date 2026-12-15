@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { useData } from '../data/context'
-import { Button, Field, Screen } from '../components/UI'
+import { useData } from '../../data/context'
+import { Button, Field, Screen } from '../../components/UI'
+import './style.scss'
 
-export function ForgotPasswordPage() {
+export function ForgotPassword() {
   const { forgotPassword } = useData()
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')

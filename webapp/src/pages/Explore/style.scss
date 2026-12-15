@@ -1,0 +1,44 @@
+.tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid #0a0a0a;
+    margin-bottom: 14px;
+}
+
+.tabs button {
+    height: 48px;
+    border: 0;
+    background: transparent;
+    color: #fff;
+}
+
+.tabs button.active {
+    background: #c73535;
+}
+
+.feed-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.feed-card {
+    min-height: 86px;
+    border-bottom: 1px solid #0a0a0a;
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    align-items: center;
+    gap: 12px;
+}
+
+.feed-card p {
+    margin: 2px 0;
+    color: #c73535;
+}
+
+.feed-card strong {
+    margin-right: 8px;
+}
+
+.search {
+    margin-bottom: 12px;
+}

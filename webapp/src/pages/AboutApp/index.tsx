@@ -1,5 +1,5 @@
 import { Screen } from '../../components/UI'
-import './styles.scss'
+import './style.scss'
 
 export function AboutApp() {
     return (

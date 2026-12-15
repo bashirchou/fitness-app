@@ -2,9 +2,9 @@ import { useNavigate } from 'react-router-dom'
 import { Button, Screen } from '../../components/UI'
 import { useData } from '../../data/context'
 import MENU_ITEMS from './const'
-import './styles.scss'
+import './style.scss'
 
-export function MenuPage() {
+export function Menu() {
   const navigate = useNavigate()
   const { logout } = useData()
   const handleNavigation = (item: string) => {

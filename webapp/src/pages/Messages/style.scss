@@ -1,0 +1,32 @@
+.conversation-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.conversation {
+    width: 100%;
+    min-height: 82px;
+    border: 0;
+    border-bottom: 1px solid #0a0a0a;
+    background: transparent;
+    color: #fff;
+    display: grid;
+    grid-template-columns: 56px 1fr 30px;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+}
+
+.conversation p {
+    color: #d9d9d9;
+    margin: 4px 0;
+}
+
+.unread {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #c73535;
+    display: grid;
+    place-items: center;
+}

@@ -5,6 +5,12 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.fitnessapp.mobile",
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
     "plugins": [
       "expo-asset",
       "expo-font",
@@ -15,6 +21,11 @@
           "cameraPermission": "Take a profile photo with your camera."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "ffee82be-07f0-4857-afb8-99131edabd0d"
+      }
+    }
   }
 }

@@ -1,0 +1,7 @@
+.calendar { max-width: 470px; margin: 0 auto; }
+.month-row { display: grid; grid-template-columns: 50px 1fr 50px; align-items: center; text-align: center; }
+.month-row button { border: 0; background: transparent; color: #fff; font-size: 38px; }
+.weekdays, .days { display: grid; grid-template-columns: repeat(7, 1fr); }
+.weekdays b { text-align: center; height: 36px; }
+.days button, .days span { aspect-ratio: 1; margin: 3px; border: 1px solid #0a0a0a; background: transparent; color: #fff; }
+.days button:hover { background: #c73535; }

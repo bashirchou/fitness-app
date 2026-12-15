@@ -1,10 +1,11 @@
+import './style.scss'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useData } from '../data/context'
-import { Button, Field, Screen } from '../components/UI'
-import { LoadingComponent } from '../components/LoadingComponent'
+import { useData } from '../../data/context'
+import { Button, Field, Screen } from '../../components/UI'
+import { LoadingComponent } from '../../components/LoadingComponent'
 
-export function SettingsPage() {
+export function Settings() {
   const { apiUrl, setApiUrl, api, logout } = useData()
   const navigate = useNavigate()
   const [status, setStatus] = useState('Checking...')

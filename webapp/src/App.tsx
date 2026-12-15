@@ -1,25 +1,25 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import './App.css'
-import { AuthPage } from './pages/AuthPage'
-import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
-import { ConfirmEmailPage } from './pages/ConfirmEmailPage'
-import { ResetPasswordPage } from './pages/ResetPasswordPage'
-import { MenuPage } from './pages/MenuPage'
-import { LogsPage } from './pages/LogsPage'
-import { ExerciseLogsPage } from './pages/ExerciseLogsPage'
+import { Auth } from './pages/Auth'
+import { ForgotPassword } from './pages/ForgotPassword'
+import { ConfirmEmail } from './pages/ConfirmEmail'
+import { ResetPassword } from './pages/ResetPassword'
+import { Menu } from './pages/MenuPage'
+import { Logs } from './pages/Logs'
+import { ExerciseLogs } from './pages/ExerciseLogs'
 import { AddLog } from './pages/AddLog'
-import { ProfilePage } from './pages/ProfilePage'
-import { ExplorePage } from './pages/ExplorePage'
-import { MessagesPage } from './pages/MessagesPage'
-import { ChatPage } from './pages/ChatPage'
-import { CalendarPage } from './pages/CalendarPage'
-import { SettingsPage } from './pages/SettingsPage'
-import { InformationPage } from './pages/InformationPage'
+import { Profile } from './pages/Profile'
+import { Explore } from './pages/Explore'
+import { Messages } from './pages/Messages'
+import { Chat } from './pages/Chat'
+import { Calendar } from './pages/Calendar'
+import { Settings } from './pages/Settings'
+import { Information } from './pages/InformationPage'
 import { useData } from './data/context'
 
 function LoginRoute() {
   const { session } = useData()
-  return session ? <Navigate to="/" replace /> : <AuthPage />
+  return session ? <Navigate to="/" replace /> : <Auth />
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -32,24 +32,24 @@ export default function App() {
   const { session } = useData()
 
   return <BrowserRouter><Routes>
-    <Route path="/" element={session ? <ProtectedRoute><MenuPage /></ProtectedRoute> : <Navigate to="/login" replace />} />
+    <Route path="/" element={session ? <ProtectedRoute><Menu /></ProtectedRoute> : <Navigate to="/login" replace />} />
     <Route path="/login" element={<LoginRoute />} />
-    <Route path="/signup" element={<AuthPage signup />} />
-    <Route path="/information" element={<InformationPage/>} />
-    <Route path="/information/:entryId" element={<InformationPage/>} />
-    <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-    <Route path="/confirm-email" element={<ConfirmEmailPage />} />
-    <Route path="/reset-password" element={<ResetPasswordPage />} />
-    <Route path="/logs" element={<ProtectedRoute><LogsPage /></ProtectedRoute>} />
-    <Route path="/logs/detail" element={<ProtectedRoute><ExerciseLogsPage /></ProtectedRoute>} />
+    <Route path="/signup" element={<Auth signup />} />
+    <Route path="/information" element={<Information/>} />
+    <Route path="/information/:entryId" element={<Information/>} />
+    <Route path="/forgot-password" element={<ForgotPassword />} />
+    <Route path="/confirm-email" element={<ConfirmEmail/>} />
+    <Route path="/reset-password" element={<ResetPassword />} />
+    <Route path="/logs" element={<ProtectedRoute><Logs /></ProtectedRoute>} />
+    <Route path="/logs/detail" element={<ProtectedRoute><ExerciseLogs/></ProtectedRoute>} />
     <Route path="/logs/add" element={<ProtectedRoute><AddLog /></ProtectedRoute>} />
-    <Route path="/calendar" element={<ProtectedRoute><CalendarPage /></ProtectedRoute>} />
-    <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
-    <Route path="/profile/:userId" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
-    <Route path="/explore" element={<ProtectedRoute><ExplorePage /></ProtectedRoute>} />
-    <Route path="/messages" element={<ProtectedRoute><MessagesPage /></ProtectedRoute>} />
-    <Route path="/chat/:userId" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />
-    <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
-    <Route path="*"  element={session ? <ProtectedRoute><MenuPage /></ProtectedRoute> : <Navigate to="/login" replace />} />
+    <Route path="/calendar" element={<ProtectedRoute><Calendar /></ProtectedRoute>} />
+    <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+    <Route path="/profile/:userId" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+    <Route path="/explore" element={<ProtectedRoute><Explore /></ProtectedRoute>} />
+    <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
+    <Route path="/chat/:userId" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
+    <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+    <Route path="*"  element={session ? <ProtectedRoute><Menu /></ProtectedRoute> : <Navigate to="/login" replace />} />
   </Routes></BrowserRouter>
 }

@@ -1,0 +1,14 @@
+.settings {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.settings label {
+    display: grid;
+    gap: 8px;
+}
+
+.status {
+    color: #23a32f;
+}

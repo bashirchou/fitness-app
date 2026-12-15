@@ -1,0 +1,126 @@
+.profile {
+    text-align: center;
+}
+
+.profile-avatar-wrap {
+    position: relative;
+    width: 112px;
+    margin: 0 auto;
+}
+
+.profile-avatar-trigger {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid #0b0b0b;
+    background: #c73535;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+
+.profile-avatar-status {
+    margin: 6px 0 0;
+    color: #d9d9d9;
+    font-size: 16px;
+}
+
+.profile h2 {
+    margin: 10px 0 12px;
+}
+
+.profile-avatar-input {
+    display: none;
+}
+
+.profile-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.profile-info {
+    margin: 18px 0 0;
+    border-top: 1px solid #0a0a0a;
+}
+
+.profile-info div {
+    min-height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #0a0a0a;
+}
+
+.profile-info dd {
+    color: #c73535;
+}
+
+.profile-inline-trigger {
+    border: 0;
+    background: transparent;
+    color: #df4a4a;
+    padding: 0;
+    font: inherit;
+    text-align: right;
+}
+
+.profile-inline-editor {
+    width: 220px;
+    max-width: 100%;
+    height: 40px;
+    border: 1px solid #6b6b6b;
+    background: transparent;
+    color: #df4a4a;
+    padding: 0 8px;
+    font: inherit;
+    text-align: right;
+}
+
+.profile-inline-select {
+    text-align: right;
+}
+
+.profile-save-button {
+    margin-top: 14px;
+    width: min(220px, 100%);
+}
+
+.profile-edit-error {
+    margin-top: 8px;
+    text-align: center;
+}
+
+.pr-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.pr-grid button {
+    height: 90px;
+    border: 0;
+    background: #d9d9d9;
+    color: #0b0b0b;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.pr-grid strong {
+    color: #23a32f;
+    font-size: 28px;
+}
+
+@media (max-width: 600px) {
+    .profile-corner-card {
+        left: 16px;
+        bottom: 16px;
+    }
+}

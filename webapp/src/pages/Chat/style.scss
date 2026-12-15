@@ -1,0 +1,42 @@
+.chat-list {
+    height: calc(100vh - 210px);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.bubble {
+    max-width: 75%;
+    align-self: flex-start;
+    background: #d9d9d9;
+    color: #0b0b0b;
+    padding: 12px;
+}
+
+.bubble.mine {
+    align-self: flex-end;
+    background: #c73535;
+    color: #fff;
+}
+
+.chat-input {
+    position: absolute;
+    bottom: 18px;
+    left: 42px;
+    right: 42px;
+    display: grid;
+    grid-template-columns: 1fr 90px;
+    gap: 8px;
+}
+
+.chat-input input {
+    height: 50px;
+}
+
+@media (max-width: 600px) {
+    .chat-input {
+        left: 16px;
+        right: 16px;
+    }
+}

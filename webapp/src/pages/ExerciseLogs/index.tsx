@@ -1,11 +1,12 @@
+import './style.scss'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useData } from '../data/context'
-import type { LogEntry } from '../data/types'
-import { Button, formatDate, Screen } from '../components/UI'
-import { LoadingComponent } from '../components/LoadingComponent'
+import { useData } from '../../data/context'
+import type { LogEntry } from '../../data/types'
+import { Button, formatDate, Screen } from '../../components/UI'
+import { LoadingComponent } from '../../components/LoadingComponent'
 
-export function ExerciseLogsPage() {
+export function ExerciseLogs() {
   const { api, session } = useData()
   const [search] = useSearchParams()
   const navigate = useNavigate()
@@ -42,7 +43,7 @@ export function ExerciseLogsPage() {
     title={title}
     back
     action={isOwnPage && date ? <div className="detail-actions">
-      <Button variant="dark" onClick={() => navigate(`/logs/add?date=${date}`)}>+ new</Button>
+      <Button variant="dark" onClick={() => navigate(`/logs/add?date=${date}`)}>new</Button>
       <Button variant="red" disabled={deleting} onClick={deleteDate}>{deleting ? 'Deleting...' : 'Delete day'}</Button>
     </div> : undefined}
   >

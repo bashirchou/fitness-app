@@ -1,11 +1,12 @@
+import './style.scss'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useData } from '../data/context'
-import type { Conversation } from '../data/types'
-import { Avatar, Button, Screen } from '../components/UI'
-import { LoadingComponent } from '../components/LoadingComponent'
+import { useData } from '../../data/context'
+import type { Conversation } from '../../data/types'
+import { Avatar, Button, Screen } from '../../components/UI'
+import { LoadingComponent } from '../../components/LoadingComponent'
 
-export function MessagesPage() {
+export function Messages() {
   const { api } = useData()
   const navigate = useNavigate()
   const [conversations, setConversations] = useState<Conversation[]>([])
@@ -24,7 +25,7 @@ export function MessagesPage() {
       back
       action={
         <Button variant="dark" onClick={() => navigate('/explore')}>
-          + new
+          new
         </Button>
       }
     >
