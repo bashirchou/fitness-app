@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useData } from '../data/context'
 import type { LogEntry } from '../data/types'
 import { Button, formatDate, Screen } from '../components/UI'
+import { LoadingComponent } from '../components/LoadingComponent'
 
 export function ExerciseLogsPage() {
   const { api, session } = useData()
@@ -10,10 +11,17 @@ export function ExerciseLogsPage() {
   const navigate = useNavigate()
   const [logs, setLogs] = useState<LogEntry[]>([])
   const [deleting, setDeleting] = useState(false)
+  const [loading, setLoading] = useState(true)
   const exercise = search.get('exercise') || undefined
   const date = search.get('date') || undefined
   const viewedUserId = search.get('userId') || undefined
-  useEffect(() => { api.getLogs({ userId: viewedUserId, exercise, date }).then(setLogs).catch(() => setLogs([])) }, [api, viewedUserId, exercise, date])
+  useEffect(() => {
+    setLoading(true)
+    api.getLogs({ userId: viewedUserId, exercise, date })
+      .then(setLogs)
+      .catch(() => setLogs([]))
+      .finally(() => setLoading(false))
+  }, [api, viewedUserId, exercise, date])
 
   const title = date ? formatDate(date) : exercise ? `${exercise} Logs` : 'Logs'
   const isOwnPage = !viewedUserId || viewedUserId === 'me'
@@ -38,7 +46,7 @@ export function ExerciseLogsPage() {
       <Button variant="red" disabled={deleting} onClick={deleteDate}>{deleting ? 'Deleting...' : 'Delete day'}</Button>
     </div> : undefined}
   >
-    <div className="workout-list">
+    {loading ? <LoadingComponent /> : logs.length ? <div className="workout-list">
       {logs.map((log) => <article className="workout-card" key={log.id}>
         <div className="card-head">
           <b>{log.exerciseName}</b>
@@ -46,6 +54,6 @@ export function ExerciseLogsPage() {
         </div>
         {log.sets.map((set) => <div className="set-row" key={set.setNumber}><b>Set {set.setNumber}</b><span>{set.weight} x {set.reps}</span></div>)}
       </article>)}
-    </div>
+    </div> : <p className="empty">No logged workouts found.</p>}
   </Screen>
 }

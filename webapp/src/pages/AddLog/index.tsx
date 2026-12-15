@@ -1,0 +1,242 @@
+import { useEffect, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useData } from '../../data/context'
+import { Button, Screen } from '../../components/UI'
+import { LoadingComponent } from '../../components/LoadingComponent'
+import { ExerciseSet } from './type'
+
+const createDefaultSet = (): ExerciseSet => ({
+  weight: '135',
+  reps: '5',
+})
+
+export function AddLog() {
+  const { api } = useData()
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+
+  const [exercise, setExercise] = useState(
+    params.get('exercise') || 'Bench Press'
+  )
+  const [date, setDate] = useState(
+    params.get('date') || new Date().toISOString().slice(0, 10)
+  )
+  const [sets, setSets] = useState<ExerciseSet[]>([createDefaultSet()])
+  const [error, setError] = useState('')
+  const [exercises, setExercises] = useState<string[]>([])
+  const [exercisesLoading, setExercisesLoading] = useState(true)
+  const [exercisesError, setExercisesError] = useState('')
+  const [exerciseDropdownOpen, setExerciseDropdownOpen] = useState(false)
+
+  const loadExercises = async () => {
+    setExercisesLoading(true)
+    setExercisesError('')
+
+    try {
+      setExercises(await api.getExercises())
+    } catch {
+      setExercises([])
+      setExercisesError('Could not load exercises')
+    } finally {
+      setExercisesLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    void loadExercises()
+  }, [api])
+
+  const updateSet = (index: number, field: keyof ExerciseSet, value: string) => {
+    setSets((currentSets) =>
+      currentSets.map((set, i) =>
+        i === index ? { ...set, [field]: value } : set
+      )
+    )
+  }
+
+  const save = async (addAnother = false) => {
+    const exerciseName = exercise.trim()
+
+    if (!exerciseName) {
+      setError('Choose or enter an exercise')
+      return
+    }
+
+    const numericSets = sets.map(({ weight, reps }) => ({
+      weight: Number(weight),
+      reps: Number(reps),
+    }))
+
+    const hasInvalidSet = numericSets.some(
+      ({ weight, reps }) =>
+        !Number.isFinite(weight) ||
+        !Number.isFinite(reps) ||
+        weight <= 0 ||
+        reps <= 0
+    )
+
+    if (hasInvalidSet) {
+      setError('Weight and reps must be positive')
+      return
+    }
+
+    setError('')
+
+    try {
+      await api.saveLog(
+        { exercise: exerciseName, date, sets: numericSets, notes: null },
+        params.get('id') || undefined
+      )
+
+      if (addAnother && !params.get('id')) {
+        setSets([createDefaultSet()])
+        return
+      }
+
+      navigate(-1)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save log')
+    }
+  }
+
+  const exerciseQuery = exercise.trim().toLowerCase()
+  const filteredExercises = exercises.filter((item) =>
+    item.toLowerCase().includes(exerciseQuery)
+  )
+
+  const addSet = () => {
+    const lastSet = sets.at(-1)
+
+    setSets((currentSets) => [
+      ...currentSets,
+      {
+        weight: lastSet?.weight || '',
+        reps: lastSet?.reps || '',
+      },
+    ])
+  }
+
+  const removeSet = (index: number) => {
+    setSets((currentSets) => currentSets.filter((_, i) => i !== index))
+  }
+
+  return (
+    <Screen title={params.get('id') ? 'Edit Log' : 'Add Log'} back>
+      <div className="form-stack">
+        <div className="exercise-picker">
+          <label htmlFor="exercise-input">Exercise</label>
+          <input
+            id="exercise-input"
+            value={exercise}
+            onChange={(e) => {
+              setExercise(e.target.value)
+              setExerciseDropdownOpen(true)
+            }}
+            onFocus={() => setExerciseDropdownOpen(true)}
+            onBlur={() =>
+              window.setTimeout(() => setExerciseDropdownOpen(false), 150)
+            }
+            placeholder="Search or enter exercise"
+            autoComplete="off"
+          />
+
+          {exerciseDropdownOpen && (
+            <div className="exercise-options">
+              {filteredExercises.map((item) => (
+                <button
+                  type="button"
+                  key={item}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    setExercise(item)
+                    setExerciseDropdownOpen(false)
+                  }}
+                >
+                  {item}
+                </button>
+              ))}
+
+              {exercise.trim() &&
+                !exercises.some(
+                  (item) => item.toLowerCase() === exerciseQuery
+                ) && (
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => setExerciseDropdownOpen(false)}
+                  >
+                    Use “{exercise.trim()}”
+                  </button>
+                )}
+            </div>
+          )}
+        </div>
+
+        {exercisesLoading && (
+          <LoadingComponent message="Waking server and loading exercises..." />
+        )}
+
+        {!exercisesLoading && exercisesError && (
+          <button
+            type="button"
+            className="exercise-retry"
+            onClick={() => void loadExercises()}
+          >
+            {exercisesError}. Tap to retry.
+          </button>
+        )}
+
+        <label>
+          Date
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+        </label>
+
+        <h3>Sets</h3>
+
+        {sets.map((set, index) => (
+          <div className="set-editor" key={index}>
+            <b>Set {index + 1}</b>
+
+            <input
+              type="number"
+              value={set.weight}
+              onChange={(e) => updateSet(index, 'weight', e.target.value)}
+            />
+
+            <span>x</span>
+
+            <input
+              type="number"
+              value={set.reps}
+              onChange={(e) => updateSet(index, 'reps', e.target.value)}
+            />
+
+            <button type="button" onClick={() => removeSet(index)}>
+              X
+            </button>
+          </div>
+        ))}
+
+        <Button variant="dark" onClick={addSet}>
+          + add set
+        </Button>
+
+        {error && <p className="form-error">{error}</p>}
+
+        <Button variant="light" onClick={() => void save()}>
+          Save
+        </Button>
+
+        {!params.get('id') && (
+          <Button variant="dark" onClick={() => void save(true)}>
+            Save &amp; add another exercise
+          </Button>
+        )}
+      </div>
+    </Screen>
+  )
+}

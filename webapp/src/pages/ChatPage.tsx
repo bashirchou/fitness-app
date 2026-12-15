@@ -4,14 +4,22 @@ import { useData } from '../data/context'
 import { connectRealtime } from '../data/realtime'
 import type { Message } from '../data/types'
 import { Button, Screen } from '../components/UI'
+import { LoadingComponent } from '../components/LoadingComponent'
 
 export function ChatPage() {
   const { api, apiUrl, session } = useData()
   const { userId = '' } = useParams()
   const [messages, setMessages] = useState<Message[]>([])
   const [body, setBody] = useState('')
+  const [loading, setLoading] = useState(true)
 
-  useEffect(() => { api.getMessages(userId).then(setMessages).catch(() => setMessages([])) }, [api, userId])
+  useEffect(() => {
+    setLoading(true)
+    api.getMessages(userId)
+      .then(setMessages)
+      .catch(() => setMessages([]))
+      .finally(() => setLoading(false))
+  }, [api, userId])
 
   useEffect(() => {
     if (!session?.token) return
@@ -32,5 +40,7 @@ export function ChatPage() {
     setBody('')
   }
 
-  return <Screen title="Chat" back><div className="chat-list">{messages.map((message) => <div className={`bubble ${message.fromMe ? 'mine' : ''}`} key={message.id}>{message.body}</div>)}</div><div className="chat-input"><input value={body} onChange={(e) => setBody(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} /><Button variant="red" onClick={send}>Send</Button></div></Screen>
+  return <Screen title="Chat" back>
+    {loading ? <LoadingComponent /> : <><div className="chat-list">{messages.map((message) => <div className={`bubble ${message.fromMe ? 'mine' : ''}`} key={message.id}>{message.body}</div>)}</div><div className="chat-input"><input value={body} onChange={(e) => setBody(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} /><Button variant="red" onClick={send}>Send</Button></div></>}
+  </Screen>
 }

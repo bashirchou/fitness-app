@@ -10,7 +10,7 @@ export function AboutMe() {
         <Screen title="About Me" back>
             <article className="information-entry">
                 <div>
-                    Hello friends. This page explains the reason for this website and a little bit about me.
+                    Hello! This page explains the reason for this website and a little bit about me.
                     My name is Labib Bashir-Choudhury, and I am a full stack developer with 3 years of experience.
                 </div>
                 <div>

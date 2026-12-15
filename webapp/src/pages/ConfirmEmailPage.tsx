@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Button, Screen } from '../components/UI'
+import { LoadingComponent } from '../components/LoadingComponent'
 import { useData } from '../data/context'
 
 export function ConfirmEmailPage() {
@@ -27,7 +28,7 @@ export function ConfirmEmailPage() {
 
   return <Screen title="Confirm email" back>
     <div className="auth-form">
-      <p className={status === 'error' ? 'form-error' : status === 'success' ? 'form-note' : 'caption'}>{message}</p>
+      {status === 'loading' ? <LoadingComponent message={message} /> : <p className={status === 'error' ? 'form-error' : 'form-note'}>{message}</p>}
       {status !== 'loading' && <Link to="/login"><Button variant="light">Go to login</Button></Link>}
     </div>
   </Screen>

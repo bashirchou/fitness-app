@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useData } from '../data/context'
 import type { Profile } from '../data/types'
 import { Avatar, Button, formatDate, Screen } from '../components/UI'
+import { LoadingComponent } from '../components/LoadingComponent'
 
 const USERNAME_RE = /^[A-Za-z0-9_]{2,24}$/
 
@@ -12,6 +13,7 @@ export function ProfilePage() {
   const params = useParams()
   const navigate = useNavigate()
   const [profile, setProfile] = useState<Profile | null>(null)
+  const [profileLoading, setProfileLoading] = useState(true)
   const [sports, setSports] = useState<string[]>([])
   const [usernameInput, setUsernameInput] = useState('')
   const [sportInput, setSportInput] = useState('')
@@ -20,7 +22,13 @@ export function ProfilePage() {
   const [avatarSaving, setAvatarSaving] = useState(false)
   const [editingField, setEditingField] = useState<'username' | 'sport' | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
-  useEffect(() => { api.getProfile(params.userId).then(setProfile).catch(() => setProfile(null)) }, [api, params.userId])
+  useEffect(() => {
+    setProfileLoading(true)
+    api.getProfile(params.userId)
+      .then(setProfile)
+      .catch(() => setProfile(null))
+      .finally(() => setProfileLoading(false))
+  }, [api, params.userId])
   useEffect(() => {
     if (!profile?.isMe) return
     setUsernameInput(profile.username)
@@ -28,7 +36,8 @@ export function ProfilePage() {
     updateSessionUser({ username: profile.username, avatarUri: profile.avatarUri })
   }, [profile?.isMe, profile?.username, profile?.sport, profile?.avatarUri, updateSessionUser])
   useEffect(() => { api.getSports().then(setSports).catch(() => setSports([])) }, [api])
-  if (!profile) return <Screen title="Profile" back><p className="empty">Loading...</p></Screen>
+  if (profileLoading) return <Screen title="Profile" back><LoadingComponent /></Screen>
+  if (!profile) return <Screen title="Profile" back><p className="empty">Profile not found.</p></Screen>
 
   const saveProfile = async () => {
     if (!profile || !profile.isMe) return

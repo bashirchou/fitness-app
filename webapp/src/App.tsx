@@ -7,7 +7,7 @@ import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { MenuPage } from './pages/MenuPage'
 import { LogsPage } from './pages/LogsPage'
 import { ExerciseLogsPage } from './pages/ExerciseLogsPage'
-import { AddLogPage } from './pages/AddLogPage'
+import { AddLog } from './pages/AddLog'
 import { ProfilePage } from './pages/ProfilePage'
 import { ExplorePage } from './pages/ExplorePage'
 import { MessagesPage } from './pages/MessagesPage'
@@ -42,7 +42,7 @@ export default function App() {
     <Route path="/reset-password" element={<ResetPasswordPage />} />
     <Route path="/logs" element={<ProtectedRoute><LogsPage /></ProtectedRoute>} />
     <Route path="/logs/detail" element={<ProtectedRoute><ExerciseLogsPage /></ProtectedRoute>} />
-    <Route path="/logs/add" element={<ProtectedRoute><AddLogPage /></ProtectedRoute>} />
+    <Route path="/logs/add" element={<ProtectedRoute><AddLog /></ProtectedRoute>} />
     <Route path="/calendar" element={<ProtectedRoute><CalendarPage /></ProtectedRoute>} />
     <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
     <Route path="/profile/:userId" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
