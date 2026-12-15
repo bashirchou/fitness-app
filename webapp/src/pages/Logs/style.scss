@@ -1,0 +1,15 @@
+.filter-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.chip { min-height: 42px; border: 0; background: #d9d9d9; color: #0b0b0b; font-size: 16px; }
+.chip.selected { background: #c73535; color: #fff; }
+.caption { color: #d9d9d9; margin: 12px 0 16px; }
+.log-list { border-top: 1px solid #0a0a0a; }
+.log-row { min-height: 72px; border-bottom: 1px solid #0a0a0a; display: flex; align-items: center; justify-content: space-between; font-size: 20px; color: #c73535; }
+.log-row .button { color: #fff; }
+.bottom-controls { position: absolute; bottom: 24px; left: 42px; right: 42px; display: flex; align-items: center; justify-content: space-between; }
+.bottom-controls > div { display: flex; gap: 8px; }
+.bottom-controls .button { width: 48px; padding: 0; }
+
+@media (max-width: 600px) {
+  .bottom-controls { left: 16px; right: 16px; }
+  .log-row { font-size: 17px; }
+}
