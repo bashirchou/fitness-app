@@ -63,7 +63,7 @@ export function Calendar() {
               <button
                 key={dateIso}
                 className={loggedDates.has(dateIso) ? 'has-workout' : ''}
-                onClick={() => navigate(`/logs/add?date=${dateIso}`)}
+                onClick={() => navigate(`logs/detail?exercise=${dateIso}`)}
               >
                 {day}
               </button>
