@@ -1,11 +1,13 @@
 import './style.scss'
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Screen } from '../../components/UI'
 import { useData } from '../../data/context'
 
 export function Calendar() {
   const navigate = useNavigate()
+  const [search] = useSearchParams()
+  const exercise = search.get('exercise') || undefined
   const { api } = useData()
   const [date, setDate] = useState(new Date())
   const [loggedDates, setLoggedDates] = useState<Set<string>>(new Set())
@@ -26,7 +28,7 @@ export function Calendar() {
     const nextMonth = new Date(year, month + 1, 1)
     const endDate = `${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, '0')}-01`
 
-    api.getLogDates(undefined, 1, undefined, startDate, endDate, 50)
+    api.getLogDates(exercise, 1, undefined, startDate, endDate, 50)
       .then((result) => {
         if (!cancelled) setLoggedDates(new Set(result.items))
       })
@@ -35,7 +37,7 @@ export function Calendar() {
       })
 
     return () => { cancelled = true }
-  }, [api, year, month])
+  }, [api, year, month, exercise])
 
   return (
     <Screen title="Calendar" back>
@@ -63,7 +65,12 @@ export function Calendar() {
               <button
                 key={dateIso}
                 className={loggedDates.has(dateIso) ? 'has-workout' : ''}
-                onClick={() => navigate(`logs/detail?exercise=&date=${dateIso}`)}
+                onClick={() => {
+                  const params = new URLSearchParams()
+                  if (exercise) params.set('exercise', exercise)
+                  params.set('date', dateIso)
+                  navigate(`/logs/detail?${params.toString()}`)
+                }}
               >
                 {day}
               </button>
