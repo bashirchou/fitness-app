@@ -30,21 +30,50 @@ router.get(
     const { page, pageSize, offset } = parsePaging(req.query, 6);
     const userId = targetUser(req);
     const exercise = req.query.exercise || null;
+    const startDate = req.query.start_date || null;
+    const endDate = req.query.end_date || null;
+
+    for (const d of [startDate, endDate]) {
+      if (d !== null && !isIsoDate(d)) throw new HttpError(400, 'dates must be YYYY-MM-DD');
+    }
+    if (startDate && endDate && startDate >= endDate) {
+      throw new HttpError(400, 'start_date must be before end_date');
+    }
+
     const filter = `FROM workouts w
-      WHERE w.user_id = $1 AND EXISTS (
-        SELECT 1 FROM workout_exercises we JOIN exercises e ON e.id = we.exercise_id
-        WHERE we.workout_id = w.id AND ($2::text IS NULL OR lower(e.name) = lower($2)))`;
-    // The count and the page are independent, so run them at the same time.
+      WHERE w.user_id = $1
+        AND ($2::text IS NULL OR EXISTS (
+          SELECT 1
+          FROM workout_exercises we
+          JOIN exercises e ON e.id = we.exercise_id
+          WHERE we.workout_id = w.id
+            AND lower(e.name) = lower($2)
+        ))
+        AND ($3::date IS NULL OR w.performed_on >= $3::date)
+        AND ($4::date IS NULL OR w.performed_on < $4::date)`;
+
     const [total, { rows }] = await Promise.all([
-      pool.query(`SELECT COUNT(*)::int AS n ${filter}`, [userId, exercise]),
       pool.query(
-        `SELECT to_char(w.performed_on, 'YYYY-MM-DD') AS date_iso ${filter} ORDER BY w.performed_on DESC LIMIT $3 OFFSET $4`,
-        [userId, exercise, pageSize, offset],
+        `SELECT COUNT(DISTINCT w.performed_on)::int AS n ${filter}`,
+        [userId, exercise, startDate, endDate],
+      ),
+      pool.query(
+        `SELECT DISTINCT to_char(w.performed_on, 'YYYY-MM-DD') AS date_iso
+         ${filter}
+         ORDER BY date_iso DESC
+         LIMIT $5 OFFSET $6`,
+        [userId, exercise, startDate, endDate, pageSize, offset],
       ),
     ]);
-    res.json({ items: rows.map((r) => r.date_iso), page, pageCount: Math.max(1, Math.ceil(total.rows[0].n / pageSize)) });
+
+    res.json({
+      items: rows.map((row) => row.date_iso),
+      page,
+      pageCount: Math.max(1, Math.ceil(total.rows[0].n / pageSize)),
+    });
   }),
 );
+
 
 router.post(
   '/logs',

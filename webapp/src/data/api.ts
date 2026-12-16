@@ -36,10 +36,13 @@ export class ApiClient {
   resetPassword = (token: string, password: string) => this.request<BasicOk>('POST', '/auth/reset-password', { token, password })
   confirmEmail = (token: string) => this.request<BasicOk>('POST', '/auth/confirm-email', { token })
   getExercises = () => this.request<string[]>('GET', '/exercises')
-  getLogDates = (exercise: string | undefined, page: number, userId?: string) => {
+  getLogDates = (exercise: string | undefined, page: number, userId?: string, startDate?: string, endDate?: string, pageSize?: number) => {
     const params = new URLSearchParams({ page: String(page) })
     if (exercise) params.set('exercise', exercise)
     if (userId) params.set('userId', userId)
+    if (startDate) params.set('start_date', startDate)
+    if (endDate) params.set('end_date', endDate)
+    if (pageSize) params.set('pageSize', String(pageSize))
     return this.request<Paged<string>>('GET', `/logs/dates?${params}`)
   }
   getLogs = (params: Record<string, string | undefined>) => {
