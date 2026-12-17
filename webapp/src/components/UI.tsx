@@ -58,8 +58,8 @@ export function Screen({
 
   const showProfileCard = profileCard && !!session
 
-  return <main className="app-shell">
-    <header className="top-banner">
+  return <main className={`app-shell${action ? ' has-banner-action' : ''}`}>
+    <header className={`top-banner${action ? ' has-banner-action' : ''}`}>
       {back && <button className="back-button" onClick={handleBack} aria-label="Back"><ArrowLeft /></button>}
       <h1>{title}</h1>
       {action && <div className="banner-action">{action}</div>}
