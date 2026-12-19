@@ -117,11 +117,11 @@ export function createMockApi(): Api {
     confirmEmail: async () => ({ ok: true }),
     googleLogin: async () => session(''),
     getExercises: async () => [
-      { name: 'Bench Press', exercise_class: null },
-      { name: 'Squat', exercise_class: null },
-      { name: 'Deadlift', exercise_class: null },
-      { name: 'Overhead Press', exercise_class: null },
-      { name: 'Barbell Row', exercise_class: null },
+      { name: 'Bench Press', exercise_class: 'WeightLifting' },
+      { name: 'Squat', exercise_class: 'WeightLifting' },
+      { name: 'Deadlift', exercise_class: 'WeightLifting' },
+      { name: 'Overhead Press', exercise_class: 'WeightLifting' },
+      { name: 'Barbell Row', exercise_class: 'WeightLifting' },
     ],
 
     getLogDates: async ({ userId, exercise, page }) => {
