@@ -6,6 +6,8 @@ CREATE TABLE IF NOT EXISTS users (
   id SERIAL PRIMARY KEY,
   email TEXT NOT NULL UNIQUE,
   username TEXT NOT NULL UNIQUE,
+  height VARCHAR(20),
+  weight VARCHAR(20),
   password_hash TEXT NOT NULL,
   avatar_url TEXT,
   sport TEXT NOT NULL DEFAULT 'Weightlifting',
