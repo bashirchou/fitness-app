@@ -34,7 +34,7 @@ async function loadProfile(req, id) {
   // The profile row and the PR lookup do not depend on each other, so run them together.
   const [{ rows }, best] = await Promise.all([
     pool.query(
-      `SELECT u.id, u.username, u.avatar_url, u.sport, u.bio_tag, to_char(u.created_at, 'YYYY-MM-DD') AS joined,
+      `SELECT u.id, u.username, u.avatar_url, u.sport, u.bio_tag, u.height, u.weight, to_char(u.created_at, 'YYYY-MM-DD') AS joined,
               (SELECT COUNT(*)::int FROM follows WHERE followee_id = u.id) AS followers,
               (SELECT COUNT(*)::int FROM follows WHERE follower_id = u.id) AS following,
               EXISTS (SELECT 1 FROM follows WHERE follower_id = $2 AND followee_id = u.id) AS is_following
@@ -62,6 +62,8 @@ async function loadProfile(req, id) {
     bioTag: u.bio_tag,
     joinDateIso: u.joined,
     prs,
+    weight: u.weight,
+    height: u.height,
     followersCount: u.followers,
     followingCount: u.following,
     isFollowing: u.is_following,
@@ -89,7 +91,7 @@ router.get(
 router.patch(
   '/users/me',
   wrap(async (req, res) => {
-    const { username, sport, bioTag } = req.body || {};
+    const { username, sport, bioTag, weight, height } = req.body || {};
     const changes = {};
     if (username !== undefined) {
       if (typeof username !== 'string' || !/^[A-Za-z0-9_]{2,24}$/.test(username)) {
@@ -105,10 +107,18 @@ router.patch(
       const about = typeof bioTag === 'string' ? bioTag.trim() : '';
       if (!about || about.length > 60) throw new HttpError(400, 'about must be 1-60 characters');
       changes.bio_tag = about;
+      changes.bio_tag = about;
+    }
+    if (weight !== undefined) {
+      if (typeof weight !== 'string' || !weight.trim()) throw new HttpError(400, 'weight must be a non-empty string');
+      changes.weight = weight.trim();
+    }
+    if (height !== undefined) {
+      if (typeof height !== 'string' || !height.trim()) throw new HttpError(400, 'height must be a non-empty string');
+      changes.height = height.trim();
     }
     const columns = Object.keys(changes);
-    if (!columns.length) throw new HttpError(400, 'nothing to update');
-
+    if (!columns.length) throw new HttpError(400, 'nothing to update'); 
     try {
       await pool.query(
         `UPDATE users SET ${columns.map((c, i) => `${c} = $${i + 1}`).join(', ')} WHERE id = $${columns.length + 1}`,

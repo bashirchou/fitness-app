@@ -22,8 +22,8 @@ export function Profile() {
   const [savingProfile, setSavingProfile] = useState(false)
   const [avatarSaving, setAvatarSaving] = useState(false)
   const [editingField, setEditingField] = useState<'username' | 'sport' | 'weight' | 'height'|null>(null)
-  const [weightInput, setWeightInput] = useState(profile?.weight || "Add weight")
-  const [heightInput, setHeightInput] = useState(profile?.height || "Add height")
+  const [weightInput, setWeightInput] = useState(profile?.weight || "")
+  const [heightInput, setHeightInput] = useState(profile?.height || "")
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   useEffect(() => {
     setProfileLoading(true)
@@ -36,14 +36,15 @@ export function Profile() {
     if (!profile?.isMe) return
     setUsernameInput(profile.username)
     setSportInput(profile.sport)
+    setWeightInput(profile.weight || '')
+    setHeightInput(profile.height || '')
     updateSessionUser({ username: profile.username, avatarUri: profile.avatarUri })
-  }, [profile?.isMe, profile?.username, profile?.sport, profile?.avatarUri, updateSessionUser])
+  }, [profile?.isMe, profile?.username, profile?.sport, profile?.weight, profile?.height, profile?.avatarUri, updateSessionUser])
   useEffect(() => { api.getSports().then(setSports).catch(() => setSports([])) }, [api])
   if (profileLoading) return <Screen title="Profile" back><LoadingComponent /></Screen>
   if (!profile) return <Screen title="Profile" back><p className="empty">Profile not found.</p></Screen>
 
   const saveProfile = async () => {
-    console.log("hello")
     if (!profile || !profile.isMe) return
     const nextUsername = usernameInput.trim()
     if (!USERNAME_RE.test(nextUsername)) {
@@ -56,10 +57,17 @@ export function Profile() {
       return
     }
 
-    const patch: { username?: string; sport?: string } = {}
+    const patch: { username?: string; sport?: string; weight?: string; height?: string } = {}
     if (nextUsername !== profile.username) patch.username = nextUsername
     if (sportInput !== profile.sport) patch.sport = sportInput
-    if (!patch.username && !patch.sport) return
+
+    const nextWeight = weightInput.trim()
+    if (nextWeight && nextWeight !== profile.weight) patch.weight = nextWeight
+
+    const nextHeight = heightInput.trim()
+    if (nextHeight && nextHeight !== profile.height) patch.height = nextHeight
+
+    if (!patch.username && !patch.sport && !patch.weight && !patch.height) return
 
     setSavingProfile(true)
     setProfileError(null)
@@ -167,9 +175,9 @@ export function Profile() {
         <dd>
           {profile.isMe
             ? editingField === 'weight'
-              ? <input className="profile-inline-editor profile-inline-input" type="number" placeholder="Enter weight"value={weightInput} onChange={(e) => setWeightInput(e.target.value)} onBlur={() => setEditingField(null)} autoFocus />
-              : <button className="profile-inline-trigger" onClick={() => setEditingField('weight')}>{weightInput || profile.weight}</button>
-            : profile.weight}
+              ? <input className="profile-inline-editor profile-inline-input" type="number" placeholder="Add weight" value={weightInput} onChange={(e) => setWeightInput(e.target.value)} onBlur={() => setEditingField(null)} autoFocus />
+              : <button className="profile-inline-trigger" onClick={() => setEditingField('weight')}>{weightInput.trim() || 'Add weight'}</button>
+            : profile.weight || 'Add weight'}
         </dd>
       </div>
        <div>
@@ -177,9 +185,9 @@ export function Profile() {
         <dd>
           {profile.isMe
             ? editingField === 'height'
-              ? <input className="profile-inline-editor profile-inline-input" type="number" placeholder="Enter height" value={heightInput} onChange={(e) => setHeightInput(e.target.value)} onBlur={() => setEditingField(null)} autoFocus />
-              : <button className="profile-inline-trigger" onClick={() => setEditingField('height')}>{heightInput || profile.height}</button>
-            : profile.height}
+              ? <input className="profile-inline-editor profile-inline-input" type="number" placeholder="Add height" value={heightInput} onChange={(e) => setHeightInput(e.target.value)} onBlur={() => setEditingField(null)} autoFocus />
+              : <button className="profile-inline-trigger" onClick={() => setEditingField('height')}>{heightInput.trim() || 'Add height'}</button>
+            : profile.height || 'Add height'}
         </dd>
       </div>
       <div><dt>User</dt><dd>{profile.bioTag}</dd></div>

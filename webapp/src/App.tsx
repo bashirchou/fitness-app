@@ -24,7 +24,6 @@ function LoginRoute() {
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { session } = useData()
-  console.log("lolz protected route")
   return session ? children : <Navigate to="/login" replace />
 }
 
