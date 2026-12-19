@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS exercises (
   id SERIAL PRIMARY KEY,
   name TEXT NOT NULL UNIQUE,
-  exercise_class TEXT NOT NULL,
+  exercise_class TEXT NOT NULL DEFAULT 'other',
   muscle_group TEXT
 );
 CREATE TABLE IF NOT EXISTS workouts (
@@ -103,12 +103,21 @@ CREATE TABLE IF NOT EXISTS avatar_change_events (
 CREATE INDEX IF NOT EXISTS idx_avatar_change_events_user ON avatar_change_events (user_id, created_at DESC);
 `;
 
-const EXERCISES = ['Bench Press', 'Squat', 'Deadlift', 'Overhead Press', 'Barbell Row'];
+const EXERCISES = [
+  { name: 'Bench Press', exercise_class: 'WeightLifting', muscle_group: 'chest' },
+  { name: 'Squat', exercise_class: 'WeightLifting', muscle_group: 'legs' },
+  { name: 'Deadlift', exercise_class: 'WeightLifting', muscle_group: 'back' },
+  { name: 'Overhead Press', exercise_class: 'WeightLifting', muscle_group: 'shoulders' },
+  { name: 'Barbell Row', exercise_class: 'WeightLifting', muscle_group: 'back' },
+];
 
 async function initOnce() {
   await pool.query(SCHEMA);
-  for (const name of EXERCISES) {
-    await pool.query('INSERT INTO exercises (name) VALUES ($1) ON CONFLICT (name) DO NOTHING', [name]);
+  for (const exercise of EXERCISES) {
+    await pool.query(
+      'INSERT INTO exercises (name, exercise_class, muscle_group) VALUES ($1, $2, $3) ON CONFLICT (name) DO UPDATE SET exercise_class = EXCLUDED.exercise_class, muscle_group = EXCLUDED.muscle_group',
+      [exercise.name, exercise.exercise_class, exercise.muscle_group],
+    );
   }
   if (process.env.SEED_DEMO === 'true') await seedDemoData();
 }

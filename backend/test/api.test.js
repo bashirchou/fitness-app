@@ -497,7 +497,11 @@ describeDb('API with a real database', () => {
     test('lists the seeded exercises', async () => {
       const alice = await signup('alice');
       const res = await as(alice).get('/exercises');
-      expect(res.body).toEqual(expect.arrayContaining(['Bench Press', 'Squat', 'Deadlift']));
+      expect(res.body).toEqual(expect.arrayContaining([
+        expect.objectContaining({ name: 'Bench Press', exercise_class: 'push' }),
+        expect.objectContaining({ name: 'Squat', exercise_class: 'squat' }),
+        expect.objectContaining({ name: 'Deadlift', exercise_class: 'hinge' }),
+      ]));
     });
   });
 
