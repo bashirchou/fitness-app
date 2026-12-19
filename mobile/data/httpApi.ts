@@ -1,4 +1,4 @@
-import { Api, BasicOk, Session } from './types';
+import { Api, BasicOk, Exercise, Session } from './types';
 
 function query(params: Record<string, string | number | undefined>): string {
   const p = new URLSearchParams();
@@ -51,7 +51,7 @@ export function createHttpApi(getBaseUrl: () => string, getToken: () => string |
     resetPassword: (token, password) => post('/auth/reset-password', { token, password }),
     confirmEmail: (token) => post('/auth/confirm-email', { token }),
     googleLogin: (idToken) => post<Session>('/auth/google', { idToken }),
-    getExercises: () => get('/exercises'),
+    getExercises: () => get<Exercise[]>('/exercises'),
     getLogDates: ({ userId, exercise, page }) => get(`/logs/dates${query({ userId, exercise, page })}`),
     getLogs: (q) => get(`/logs${query(q)}`),
     saveLog: (input, id) => (id ? request('PUT', `/logs/${id}`, input) : post('/logs', input)),

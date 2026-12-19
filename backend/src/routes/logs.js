@@ -10,8 +10,8 @@ const targetUser = (req) => (req.query.userId && req.query.userId !== 'me' ? par
 router.get(
   '/exercises',
   wrap(async (req, res) => {
-    const { rows } = await pool.query('SELECT name FROM exercises ORDER BY id');
-    res.json(rows.map((r) => r.name));
+    const { rows } = await pool.query('SELECT name, exercise_class FROM exercises ORDER BY id');
+    res.json(rows.map((r) => ({ name: r.name, exercise_class: r.exercise_class })));
   }),
 );
 

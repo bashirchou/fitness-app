@@ -60,3 +60,7 @@ export type BasicOk = {
     ok: boolean; 
     message?: string 
 };
+export type Exercise = {
+    name: string;
+    exercise_class: string;
+};

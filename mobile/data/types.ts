@@ -76,7 +76,7 @@ export interface Api {
   resetPassword(token: string, password: string): Promise<BasicOk>;
   confirmEmail(token: string): Promise<BasicOk>;
   googleLogin(idToken: string): Promise<Session>;
-  getExercises(): Promise<string[]>;
+  getExercises(): Promise<Exercise[]>;
   getLogDates(q: { userId?: string; exercise?: string; page: number }): Promise<Paged<string>>;
   getLogs(q: { userId?: string; exercise?: string; date?: string; from?: string; to?: string }): Promise<LogEntry[]>;
   saveLog(input: LogInput, id?: string): Promise<LogEntry>;
@@ -94,3 +94,5 @@ export interface Api {
   getMessages(userId: string): Promise<Message[]>;
   sendMessage(userId: string, body: string): Promise<Message>;
 }
+
+export type Exercise = { name: string; exercise_class: string | null };

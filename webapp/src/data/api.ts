@@ -1,4 +1,4 @@
-import type { BasicOk, Conversation, LogEntry, Message, Paged, Profile, Session } from './types'
+import type { BasicOk, Conversation, Exercise, LogEntry, Message, Paged, Profile, Session } from './types'
 
 export class ApiClient {
   private getBaseUrl: () => string
@@ -35,7 +35,7 @@ export class ApiClient {
   resendConfirmation = (email: string) => this.request<BasicOk>('POST', '/auth/resend-confirmation', { email })
   resetPassword = (token: string, password: string) => this.request<BasicOk>('POST', '/auth/reset-password', { token, password })
   confirmEmail = (token: string) => this.request<BasicOk>('POST', '/auth/confirm-email', { token })
-  getExercises = () => this.request<string[]>('GET', '/exercises')
+  getExercises = () => this.request<Exercise[]>('GET', '/exercises')
   getLogDates = (exercise: string | undefined, page: number, userId?: string, startDate?: string, endDate?: string, pageSize?: number) => {
     const params = new URLSearchParams({ page: String(page) })
     if (exercise) params.set('exercise', exercise)

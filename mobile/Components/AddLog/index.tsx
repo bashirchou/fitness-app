@@ -112,9 +112,10 @@ export default function AddLog({ navigation, route }: any) {
     }
   };
 
-  const exerciseOptions = (exercises ?? []).includes(exercise)
-    ? (exercises ?? [])
-    : [...(exercises ?? []), exercise];
+  const exerciseNames = (exercises ?? []).map((item) => item.name);
+  const exerciseOptions = exerciseNames.includes(exercise)
+    ? exerciseNames
+    : [...exerciseNames, exercise];
   const exerciseQuery = exerciseSearch.trim().toLowerCase();
   const filteredExercises = exerciseOptions.filter((name) =>
     !exerciseQuery || name.toLowerCase().includes(exerciseQuery)

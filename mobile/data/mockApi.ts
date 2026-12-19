@@ -116,7 +116,13 @@ export function createMockApi(): Api {
     resetPassword: async () => ({ ok: true }),
     confirmEmail: async () => ({ ok: true }),
     googleLogin: async () => session(''),
-    getExercises: async () => ['Bench Press', 'Squat', 'Deadlift', 'Overhead Press', 'Barbell Row'],
+    getExercises: async () => [
+      { name: 'Bench Press', exercise_class: null },
+      { name: 'Squat', exercise_class: null },
+      { name: 'Deadlift', exercise_class: null },
+      { name: 'Overhead Press', exercise_class: null },
+      { name: 'Barbell Row', exercise_class: null },
+    ],
 
     getLogDates: async ({ userId, exercise, page }) => {
       const uid = resolve(userId);

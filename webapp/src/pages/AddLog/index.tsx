@@ -4,6 +4,7 @@ import { useData } from '../../data/context'
 import { Button, Screen } from '../../components/UI'
 import { LoadingComponent } from '../../components/LoadingComponent'
 import type { ExerciseSet } from './type'
+import type { Exercise } from '../../data/types'
 import './style.scss'
 
 const createDefaultSet = (): ExerciseSet => ({
@@ -24,7 +25,7 @@ export function AddLog() {
   )
   const [sets, setSets] = useState<ExerciseSet[]>([createDefaultSet()])
   const [error, setError] = useState('')
-  const [exercises, setExercises] = useState<string[]>([])
+  const [exercises, setExercises] = useState<Exercise[]>([])
   const [exercisesLoading, setExercisesLoading] = useState(true)
   const [exercisesError, setExercisesError] = useState('')
   const [exerciseDropdownOpen, setExerciseDropdownOpen] = useState(false)
@@ -102,7 +103,7 @@ export function AddLog() {
 
   const exerciseQuery = exercise.trim().toLowerCase()
   const filteredExercises = exercises.filter((item) =>
-    item.toLowerCase().includes(exerciseQuery)
+    item.name.toLowerCase().includes(exerciseQuery)
   )
 
   const addSet = () => {
@@ -146,20 +147,20 @@ export function AddLog() {
               {filteredExercises.map((item) => (
                 <button
                   type="button"
-                  key={item}
+                  key={item.name}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
-                    setExercise(item)
+                    setExercise(item.name)
                     setExerciseDropdownOpen(false)
                   }}
                 >
-                  {item}
+                  {item.name}
                 </button>
               ))}
 
               {exercise.trim() &&
                 !exercises.some(
-                  (item) => item.toLowerCase() === exerciseQuery
+                  (item) => item.name.toLowerCase() === exerciseQuery
                 ) && (
                   <button
                     type="button"
