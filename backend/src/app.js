@@ -41,6 +41,7 @@ if (String(process.env.AVATAR_STORAGE || 'local').toLowerCase() === 'local') {
 
 app.use('/auth', require('./routes/auth'));
 app.use(requireAuth);
+app.use(require('./routes/ai'));
 app.use(require('./routes/logs'));
 app.use(require('./routes/users'));
 app.use(require('./routes/messages'));

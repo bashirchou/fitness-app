@@ -65,6 +65,8 @@ cannot end up inside an image). Tests are not in the image either, because the D
 | `PORT` | Port to listen on (default 8080) | optional |
 | `CORS_ORIGIN` | Which website may call the API (default: any) | optional |
 | `TEST_DATABASE_URL` | Database for the integration tests (name must end in `_test`) | you, when testing |
+| `GEMINI_API_KEY` | Google Gemini API key used by the AI endpoint | Render secret / optional locally |
+| `GEMINI_MODEL` | Gemini model name (default: `gemini-3.5-flash-lite`) | optional |
 
 ## Email options
 
@@ -124,3 +126,4 @@ Everything except the first five rows needs a login token (`Authorization: Beare
 | `GET /sports`, `PATCH /users/me` | Sports list; edit your username, sport and about text |
 | `PUT /users/me/avatar`, `DELETE /users/me/avatar` | Upload (raw jpeg/png/webp, max 2 MB) or remove your profile picture (rate-limited per account) |
 | `GET /conversations`, `GET /messages/:userId`, `POST /messages/:userId` | Inbox, one chat, send a message |
+| `POST /ai-generated` | Send `{"text":"your prompt"}` with a login bearer token; returns `{"text":"Gemini's reply"}` |

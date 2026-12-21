@@ -83,4 +83,51 @@ describe('app basics', () => {
     expect(res.status).toBe(403);
     expect(res.body.error).toBe('forbidden');
   });
+
+  test('POST /ai-generated requires a token', async () => {
+    const res = await request(app).post('/ai-generated').send({ text: 'Write a workout plan' });
+    expect(res.status).toBe(401);
+  });
+
+  test('POST /ai-generated requires a text prompt', async () => {
+    const { signToken } = require('../src/auth');
+    const token = signToken(1);
+    const res = await request(app)
+      .post('/ai-generated')
+      .set('Authorization', `Bearer ${token}`)
+      .send({});
+    expect(res.status).toBe(400);
+  });
+
+  test('POST /ai-generated calls Gemini and returns generated text', async () => {
+    const { signToken } = require('../src/auth');
+    const token = signToken(1);
+    const savedKey = process.env.GEMINI_API_KEY;
+    process.env.GEMINI_API_KEY = 'test-key';
+    const savedFetch = global.fetch;
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ candidates: [{ content: { parts: [{ text: 'Try 5 sets of 5.' }] } }] }),
+    });
+
+    try {
+      const res = await request(app)
+        .post('/ai-generated')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ text: 'Suggest a bench workout' });
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ text: 'Try 5 sets of 5.' });
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining('gemini-3.5-flash-lite:generateContent'),
+        expect.objectContaining({
+          method: 'POST',
+          headers: expect.objectContaining({ 'x-goog-api-key': 'test-key' }),
+        }),
+      );
+    } finally {
+      global.fetch = savedFetch;
+      if (savedKey === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = savedKey;
+    }
+  });
 });
