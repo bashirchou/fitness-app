@@ -1,4 +1,8 @@
 const request = require('supertest');
+jest.mock('../src/logs-service', () => ({
+  ...jest.requireActual('../src/logs-service'),
+  withTransaction: jest.fn(),
+}));
 const app = require('../src/app');
 
 // These tests never touch the database.
@@ -109,6 +113,9 @@ describe('app basics', () => {
       ok: true,
       json: async () => ({ candidates: [{ content: { parts: [{ text: 'Try 5 sets of 5.' }] } }] }),
     });
+    const { withTransaction } = require('../src/logs-service');
+    const client = { query: jest.fn().mockResolvedValue({ rows: [{ count: 0 }] }) };
+    withTransaction.mockImplementation((fn) => fn(client));
 
     try {
       const res = await request(app)
@@ -125,6 +132,7 @@ describe('app basics', () => {
         }),
       );
     } finally {
+      withTransaction.mockReset();
       global.fetch = savedFetch;
       if (savedKey === undefined) delete process.env.GEMINI_API_KEY;
       else process.env.GEMINI_API_KEY = savedKey;

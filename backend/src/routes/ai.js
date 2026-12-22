@@ -38,12 +38,40 @@ router.post(
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) throw new HttpError(503, 'Gemini is not configured');
 
-    const today = getIsoDateInTimeZone(body.timeZone);
-    const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 30000);
+    const response = await withTransaction(async (client) => {
+      await client.query('SELECT pg_advisory_xact_lock($1, $2)', [15, req.userId]);
+      await client.query(
+        "DELETE FROM ai_success_events WHERE user_id = $1 AND created_at <= clock_timestamp() - interval '1 hour'",
+        [req.userId],
+      );
+      const { rows } = await client.query(
+        `SELECT count(*)::int AS count,
+                GREATEST(1, CEIL(EXTRACT(EPOCH FROM (MIN(created_at) + interval '1 hour' - clock_timestamp()))))::int AS retry_after
+         FROM ai_success_events WHERE user_id = $1`,
+        [req.userId],
+      );
+      if (rows[0].count >= 3) {
+        res.set('Retry-After', String(rows[0].retry_after));
+        throw new HttpError(429, 'AI request limit reached; try again later');
+      }
 
+      const result = await generateResponse(req, prompt, apiKey, client);
+      await client.query('INSERT INTO ai_success_events (user_id) VALUES ($1)', [req.userId]);
+      return result;
+    });
+    res.json(response);
+  }),
+);
+
+async function generateResponse(req, prompt, apiKey, client) {
+  const body = req.body || {};
+  const today = getIsoDateInTimeZone(body.timeZone);
+  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30000);
+
+  try {
     const aiTools = [{
       functionDeclarations: [
         {
@@ -157,8 +185,7 @@ router.post(
       if (!functionCall) {
         const text = candidate?.content?.parts?.find((part) => typeof part.text === 'string')?.text;
         if (text) {
-          clearTimeout(timeout);
-          return res.json({ text });
+          return { text };
         }
         throw new HttpError(502, 'Gemini did not return a supported response');
       }
@@ -178,7 +205,6 @@ router.post(
       });
     }
 
-    clearTimeout(timeout);
     if (!functionCall) throw new HttpError(502, 'Gemini did not return a function call');
 
     let result;
@@ -188,7 +214,7 @@ router.post(
           userId: req.userId,
           exercise: canonicalExerciseName(functionCall.args?.exercise),
           date: functionCall.args?.date,
-        });
+        }, client);
         break;
       case 'log_workout_history': {
         const args = functionCall.args || {};
@@ -198,16 +224,18 @@ router.post(
           exercise.exercise = canonicalExerciseName(exercise.exercise);
           if (!exercise.exercise) throw new HttpError(400, 'Gemini generated an exercise outside the allowed catalog');
         }
-        const ids = await withTransaction((client) => logWorkoutHistory(client, req.userId, args));
-        result = (await Promise.all(ids.map((id) => fetchLogs({ id })))).flat();
+        const ids = await logWorkoutHistory(client, req.userId, args);
+        result = (await Promise.all(ids.map((id) => fetchLogs({ id }, client)))).flat();
         break;
       }
       default:
         throw new HttpError(502, 'Unknown Gemini function');
     }
 
-    res.json({ result });
-  }),
-);
+    return { result };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 module.exports = router;

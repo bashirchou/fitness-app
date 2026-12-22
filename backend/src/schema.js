@@ -101,6 +101,14 @@ CREATE TABLE IF NOT EXISTS avatar_change_events (
 );
 
 CREATE INDEX IF NOT EXISTS idx_avatar_change_events_user ON avatar_change_events (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS ai_success_events (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
+);
+
+CREATE INDEX IF NOT EXISTS idx_ai_success_events_user ON ai_success_events (user_id, created_at);
 `;
 
 const EXERCISES = [
