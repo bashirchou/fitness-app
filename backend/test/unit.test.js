@@ -292,6 +292,10 @@ describe('validateLogInput', () => {
     expect(validateLogInput({ ...valid, notes: undefined }).notes).toBeNull();
   });
 
+  test.each([0, '0', 228, 2000])('accepts weight %s', (weight) => {
+    expect(validateLogInput({ ...valid, sets: [{ weight, reps: 3 }] }).sets[0].weight).toBe(Number(weight));
+  });
+
   test.each([
     ['missing body', undefined],
     ['blank exercise', { ...valid, exercise: '  ' }],
@@ -302,7 +306,10 @@ describe('validateLogInput', () => {
     ['no sets', { ...valid, sets: [] }],
     ['sets not an array', { ...valid, sets: 'nope' }],
     ['too many sets', { ...valid, sets: Array.from({ length: 51 }, () => ({ weight: 1, reps: 1 })) }],
-    ['zero weight', { ...valid, sets: [{ weight: 0, reps: 3 }] }],
+    ['missing weight', { ...valid, sets: [{ reps: 3 }] }],
+    ['null weight', { ...valid, sets: [{ weight: null, reps: 3 }] }],
+    ['blank weight', { ...valid, sets: [{ weight: ' ', reps: 3 }] }],
+    ['boolean weight', { ...valid, sets: [{ weight: false, reps: 3 }] }],
     ['negative weight', { ...valid, sets: [{ weight: -5, reps: 3 }] }],
     ['huge weight', { ...valid, sets: [{ weight: 2001, reps: 3 }] }],
     ['non-numeric weight', { ...valid, sets: [{ weight: 'heavy', reps: 3 }] }],

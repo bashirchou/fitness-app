@@ -63,7 +63,10 @@ function validateLogInput(body) {
   const cleanSets = sets.map((s) => {
     const weight = Number(s && s.weight);
     const reps = Number(s && s.reps);
-    if (!(weight > 0 && weight <= 2000)) throw new HttpError(400, 'weight must be between 0 and 2000');
+    if (!s || (typeof s.weight !== 'number' && typeof s.weight !== 'string') ||
+        (typeof s.weight === 'string' && !s.weight.trim()) || !(weight >= 0 && weight <= 2000)) {
+      throw new HttpError(400, 'weight must be between 0 and 2000');
+    }
     if (!Number.isInteger(reps) || reps < 1 || reps > 1000) throw new HttpError(400, 'reps must be a positive whole number');
     return { weight, reps };
   });

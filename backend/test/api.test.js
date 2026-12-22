@@ -506,6 +506,49 @@ describeDb('API with a real database', () => {
   });
 
   describe('logs', () => {
+    test('AI logs body weight and unweighted pull-ups separately', async () => {
+      const alice = await signup('alice');
+      const savedKey = process.env.GEMINI_API_KEY;
+      const savedFetch = global.fetch;
+      process.env.GEMINI_API_KEY = 'test-key';
+      const response = (functionCall) => ({
+        ok: true,
+        json: async () => ({ candidates: [{ content: { parts: [{ functionCall }] } }] }),
+      });
+      global.fetch = jest.fn()
+        .mockResolvedValueOnce(response({ name: 'search_exercises', args: { query: 'pull' } }))
+        .mockResolvedValueOnce(response({ name: 'search_exercises', args: { query: 'weight' } }))
+        .mockResolvedValueOnce(response({
+          name: 'log_workout_history',
+          args: {
+            date: '2026-11-25',
+            exercises: [
+              { exercise: 'Weight', sets: [{ weight: 228, reps: 1 }] },
+              { exercise: 'Pull-Ups', sets: [{ weight: 0, reps: 500 }] },
+            ],
+          },
+        }));
+
+      try {
+        const res = await as(alice).post('/ai-generated', {
+          text: 'I weigh 228 im the goat, and i did 500 pulups in a row!!',
+          timeZone: 'America/Toronto',
+        });
+        expect(res.status).toBe(200);
+        expect(res.body.result).toEqual(expect.arrayContaining([
+          expect.objectContaining({ exerciseName: 'Weight', sets: [{ setNumber: 1, weight: 228, reps: 1 }] }),
+          expect.objectContaining({ exerciseName: 'Pull-Ups', sets: [{ setNumber: 1, weight: 0, reps: 500 }] }),
+        ]));
+        const firstRequest = JSON.parse(global.fetch.mock.calls[0][1].body);
+        expect(firstRequest.systemInstruction.parts[0].text).toContain('not the person\'s body weight');
+        expect(global.fetch).toHaveBeenCalledTimes(3);
+      } finally {
+        global.fetch = savedFetch;
+        if (savedKey === undefined) delete process.env.GEMINI_API_KEY;
+        else process.env.GEMINI_API_KEY = savedKey;
+      }
+    });
+
     test('create returns the log with ordered sets and the owner', async () => {
       const alice = await signup('alice');
       const log = await addLog(alice, {
@@ -538,7 +581,7 @@ describeDb('API with a real database', () => {
     test.each([
       ['no sets', { sets: [] }],
       ['bad date', { date: '2026-02-30' }],
-      ['zero weight', { sets: [{ weight: 0, reps: 3 }] }],
+      ['missing weight', { sets: [{ reps: 3 }] }],
       ['negative weight', { sets: [{ weight: -1, reps: 3 }] }],
       ['fractional reps', { sets: [{ weight: 100, reps: 1.5 }] }],
       ['unknown exercise', { exercise: 'Underwater Basket Weaving' }],

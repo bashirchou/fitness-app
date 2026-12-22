@@ -89,7 +89,7 @@ router.post(
                       items: {
                         type: 'OBJECT',
                         properties: {
-                          weight: { type: 'NUMBER', description: 'Weight used' },
+                          weight: { type: 'NUMBER', description: 'Exercise load from 0 to 2000; use 0 for an unweighted bodyweight exercise' },
                           reps: { type: 'INTEGER', description: 'Repetitions performed' },
                         },
                         required: ['weight', 'reps'],
@@ -121,7 +121,7 @@ router.post(
           body: JSON.stringify({
             systemInstruction: {
               parts: [{
-                text: `Today's date is ${today}. Interpret relative dates against that date. For every workout date, return exactly YYYY-MM-DD. If no date is stated, use ${today}. Before logging an exercise, use search_exercises and only use an exact name returned by that tool. Never invent an exercise name.`,
+                text: `Today's date is ${today}. Interpret relative dates against that date. For every workout date, return exactly YYYY-MM-DD. If no date is stated, use ${today}. Before logging an exercise, use search_exercises and only use an exact name returned by that tool. Never invent an exercise name. For an unweighted bodyweight exercise, use 0 as the set weight, not the person's body weight. Log an explicitly stated body weight separately as the Weight exercise, with the measurement as the set weight and 1 rep.`,
               }],
             },
             contents,

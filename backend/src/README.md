@@ -80,7 +80,7 @@ Shared code for working with logs, used by the routes and by the seed script.
 - `fetchLogs(filters)`: builds one SQL query from whichever filters you pass (id, user, exclude user,
   exercise, date, from/to, limit/offset) and returns logs with their sets already attached.
 - `validateLogInput(body)`: checks and cleans what the app sends (exercise given, real date, 1 to 50 sets,
-  weight above 0 and at most 2000, reps a whole number of at least 1, notes up to 500 characters).
+  weight from 0 to 2000 (0 for unweighted sets), reps a whole number of at least 1, notes up to 500 characters).
 - `withTransaction(fn)`: runs several database steps as one unit. If any step fails, all of them are undone.
 - `saveLog(client, userId, input, existingId?)`: creates a log, or replaces one when `existingId` is given.
   It finds or creates that day's workout, writes the log, writes all sets in one query, then cleans up.
