@@ -506,6 +506,72 @@ describeDb('API with a real database', () => {
   });
 
   describe('logs', () => {
+    describe('AI request limit', () => {
+      let savedKey;
+      let savedFetch;
+      const textResponse = () => ({
+        ok: true,
+        json: async () => ({ candidates: [{ content: { parts: [{ text: 'Done' }] } }] }),
+      });
+
+      beforeEach(() => {
+        savedKey = process.env.GEMINI_API_KEY;
+        savedFetch = global.fetch;
+        process.env.GEMINI_API_KEY = 'test-key';
+        global.fetch = jest.fn().mockResolvedValue(textResponse());
+      });
+
+      afterEach(() => {
+        global.fetch = savedFetch;
+        if (savedKey === undefined) delete process.env.GEMINI_API_KEY;
+        else process.env.GEMINI_API_KEY = savedKey;
+      });
+
+      test('allows three successes per account in a rolling hour', async () => {
+        const alice = await signup('alice');
+        const bob = await signup('bob');
+        for (let i = 0; i < 3; i++) {
+          expect((await as(alice).post('/ai-generated', { text: 'hello' })).status).toBe(200);
+        }
+        const limited = await as(alice).post('/ai-generated', { text: 'hello' });
+        expect(limited.status).toBe(429);
+        expect(Number(limited.headers['retry-after'])).toBeGreaterThan(0);
+        expect(global.fetch).toHaveBeenCalledTimes(3);
+        expect((await as(bob).post('/ai-generated', { text: 'hello' })).status).toBe(200);
+        await pool.query("UPDATE ai_success_events SET created_at = clock_timestamp() - interval '61 minutes' WHERE user_id = $1", [alice.id]);
+        expect((await as(alice).post('/ai-generated', { text: 'hello' })).status).toBe(200);
+      });
+
+      test('does not count Gemini failures or invalid generated workouts', async () => {
+        const alice = await signup('alice');
+        global.fetch
+          .mockRejectedValueOnce(new Error('network error'))
+          .mockResolvedValueOnce({ ok: false, json: async () => ({ error: { message: 'overloaded' } }) })
+          .mockResolvedValueOnce({ ok: true, json: async () => ({
+            candidates: [{ content: { parts: [{ functionCall: {
+              name: 'log_workout_history',
+              args: { date: 'invalid', exercises: [] },
+            } }] } }],
+          }) });
+        expect((await as(alice).post('/ai-generated', { text: 'hello' })).status).toBe(502);
+        expect((await as(alice).post('/ai-generated', { text: 'hello' })).status).toBe(502);
+        expect((await as(alice).post('/ai-generated', { text: 'hello' })).status).toBe(400);
+        for (let i = 0; i < 3; i++) {
+          expect((await as(alice).post('/ai-generated', { text: 'hello' })).status).toBe(200);
+        }
+        expect((await as(alice).post('/ai-generated', { text: 'hello' })).status).toBe(429);
+      });
+
+      test('concurrent requests cannot exceed the limit', async () => {
+        const alice = await signup('alice');
+        const responses = await Promise.all(
+          Array.from({ length: 5 }, () => as(alice).post('/ai-generated', { text: 'hello' })),
+        );
+        expect(responses.map((res) => res.status).sort()).toEqual([200, 200, 200, 429, 429]);
+        expect(global.fetch).toHaveBeenCalledTimes(3);
+      });
+    });
+
     test('AI logs body weight and unweighted pull-ups separately', async () => {
       const alice = await signup('alice');
       const savedKey = process.env.GEMINI_API_KEY;
