@@ -24,6 +24,8 @@ export function AddLog() {
     params.get('date') || new Date().toISOString().slice(0, 10)
   )
   const [sets, setSets] = useState<ExerciseSet[]>([createDefaultSet()])
+  const [notes, setNotes] = useState('')
+  const [loadingLog, setLoadingLog] = useState(Boolean(params.get('id')))
   const [error, setError] = useState('')
   const [exercises, setExercises] = useState<Exercise[]>([])
   const [exercisesLoading, setExercisesLoading] = useState(true)
@@ -47,6 +49,29 @@ export function AddLog() {
   useEffect(() => {
     void loadExercises()
   }, [api])
+
+  useEffect(() => {
+    const id = params.get('id')
+    if (!id) return
+
+    setLoadingLog(true)
+    api.getLog(id)
+      .then((log) => {
+        setExercise(log.exerciseName)
+        setDate(log.dateIso)
+        setSets(
+          log.sets.map((set) => ({
+            weight: String(set.weight),
+            reps: String(set.reps),
+          }))
+        )
+        setNotes(log.notes ?? '')
+      })
+      .catch((e) => {
+        setError(e instanceof Error ? e.message : 'Could not load log')
+      })
+      .finally(() => setLoadingLog(false))
+  }, [api, params])
 
   const updateSet = (index: number, field: keyof ExerciseSet, value: string) => {
     setSets((currentSets) =>
@@ -86,7 +111,7 @@ export function AddLog() {
 
     try {
       await api.saveLog(
-        { exercise: exerciseName, date, sets: numericSets, notes: null },
+        { exercise: exerciseName, date, sets: numericSets, notes: notes.trim() || null },
         params.get('id') || undefined
       )
 
@@ -120,6 +145,14 @@ export function AddLog() {
 
   const removeSet = (index: number) => {
     setSets((currentSets) => currentSets.filter((_, i) => i !== index))
+  }
+
+  if (loadingLog) {
+    return (
+      <Screen title="Edit Log" back>
+        <LoadingComponent message="Loading log..." />
+      </Screen>
+    )
   }
 
   return (
@@ -194,6 +227,16 @@ export function AddLog() {
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
+          />
+        </label>
+
+        <label>
+          Notes
+          <textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Notes (optional)"
+            maxLength={500}
           />
         </label>
 

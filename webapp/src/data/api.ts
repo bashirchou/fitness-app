@@ -86,4 +86,5 @@ export class ApiClient {
     text,
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   })
+  getLog = (id: string) => this.request<LogEntry>('GET', `/logs/${id}`)
 }

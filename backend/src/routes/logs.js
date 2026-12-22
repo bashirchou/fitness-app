@@ -95,6 +95,14 @@ async function requireOwnLog(req) {
   return id;
 }
 
+router.get(
+  '/logs/:id',
+  wrap(async (req, res) => {
+    const id = await requireOwnLog(req);
+    res.json((await fetchLogs({ id }))[0]);
+  }),
+);
+
 router.put(
   '/logs/:id',
   wrap(async (req, res) => {
