@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useData } from '../../data/context'
 import { Button, Screen } from '../../components/UI'
@@ -31,6 +31,8 @@ export function AddLog() {
   const [exercisesLoading, setExercisesLoading] = useState(true)
   const [exercisesError, setExercisesError] = useState('')
   const [exerciseDropdownOpen, setExerciseDropdownOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const saveLock = useRef(false)
 
   const loadExercises = async () => {
     setExercisesLoading(true)
@@ -82,6 +84,8 @@ export function AddLog() {
   }
 
   const save = async (addAnother = false) => {
+    if (saveLock.current) return
+
     const exerciseName = exercise.trim()
 
     if (!exerciseName) {
@@ -108,6 +112,8 @@ export function AddLog() {
     }
 
     setError('')
+    saveLock.current = true
+    setSaving(true)
 
     try {
       await api.saveLog(
@@ -123,6 +129,9 @@ export function AddLog() {
       navigate(-1)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save log')
+    } finally {
+      saveLock.current = false
+      setSaving(false)
     }
   }
 
@@ -276,13 +285,13 @@ export function AddLog() {
 
         {error && <p className="form-error">{error}</p>}
 
-        <Button variant="light" onClick={() => void save()}>
-          Save
+        <Button variant="light" disabled={saving} onClick={() => void save()}>
+          {saving ? 'Saving...' : 'Save'}
         </Button>
 
         {!params.get('id') && (
-          <Button variant="dark" onClick={() => void save(true)}>
-            Save &amp; add another exercise
+          <Button variant="dark" disabled={saving} onClick={() => void save(true)}>
+            {saving ? 'Saving...' : 'Save & add another exercise'}
           </Button>
         )}
       </div>

@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDataSource } from "../../data/DataSource";
 import { formatDate, todayIso } from "../../data/format";
 import { LogEntry } from "../../data/types";
@@ -26,6 +26,7 @@ export default function AddLog({ navigation, route }: any) {
   const [setsError, setSetsError] = useState<string | undefined>();
   const [formError, setFormError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
+  const saveLock = useRef(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const {
@@ -46,9 +47,13 @@ export default function AddLog({ navigation, route }: any) {
   const removeSet = (index: number) => setSets((all) => (all.length > 1 ? all.filter((_, i) => i !== index) : all));
 
   const save = async () => {
+    if (saveLock.current || busy) return;
+    saveLock.current = true;
+
     const exerciseName = exercise.trim();
     if (!exerciseName) {
       setFormError("choose or enter an exercise");
+      saveLock.current = false;
       return;
     }
     setExercise(exerciseName);
@@ -57,14 +62,17 @@ export default function AddLog({ navigation, route }: any) {
     setFormError(undefined);
     if (!valid) {
       setSetsError("every set needs a weight above 0 and a whole number of reps");
+      saveLock.current = false;
       return;
     }
     setSetsError(undefined);
+    saveLock.current = true;
     setBusy(true);
     try {
       await api.saveLog({ exercise: exerciseName, date, notes: notes.trim() || null, sets: parsed }, log?.id);
       navigation.goBack();
     } catch (e) {
+      saveLock.current = false;
       setFormError((e as Error).message);
       setBusy(false);
     }
