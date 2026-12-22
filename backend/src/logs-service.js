@@ -1,5 +1,6 @@
 const { pool } = require('./db');
 const { HttpError, isIsoDate } = require('./http');
+const { canonicalExerciseName } = require('./exercise-catalog');
 
 const SELECT = `
   SELECT we.id, w.user_id, u.username, to_char(w.performed_on, 'YYYY-MM-DD') AS date_iso,
@@ -86,8 +87,17 @@ async function withTransaction(fn) {
 
 // Creates (or, with existingId, replaces) a log. Must run inside a transaction client.
 async function saveLog(client, userId, input, existingId) {
-  const ex = await client.query('SELECT id FROM exercises WHERE lower(name) = lower($1)', [input.exercise]);
-  if (!ex.rows[0]) throw new HttpError(400, 'unknown exercise');
+  const canonicalName = canonicalExerciseName(input.exercise);
+  if (!canonicalName) throw new HttpError(400, 'unknown exercise');
+  input.exercise = canonicalName;
+
+  const ex = await client.query(
+    `INSERT INTO exercises (name, exercise_class, muscle_group)
+     VALUES ($1, 'other', NULL)
+     ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name
+     RETURNING id`,
+    [canonicalName],
+  );
 
   const workout = await client.query(
     `INSERT INTO workouts (user_id, performed_on) VALUES ($1, $2)
@@ -132,4 +142,23 @@ async function removeEmptyWorkouts(client, userId) {
   );
 }
 
-module.exports = { fetchLogs, validateLogInput, withTransaction, saveLog, removeEmptyWorkouts };
+async function logWorkoutHistory(client, userId, input) {
+  if (!input || !isIsoDate(input.date)) throw new HttpError(400, 'date must be YYYY-MM-DD');
+  if (!Array.isArray(input.exercises) || input.exercises.length < 1 || input.exercises.length > 50) {
+    throw new HttpError(400, 'between 1 and 50 exercises required');
+  }
+
+  const ids = [];
+  for (const exercise of input.exercises) {
+    const exerciseInput = validateLogInput({
+      exercise: exercise.exercise || exercise.exerciseName,
+      date: input.date,
+      notes: exercise.notes,
+      sets: exercise.sets,
+    });
+    ids.push(await saveLog(client, userId, exerciseInput));
+  }
+  return ids;
+}
+
+module.exports = { fetchLogs, validateLogInput, withTransaction, saveLog, removeEmptyWorkouts, logWorkoutHistory };

@@ -8,6 +8,7 @@ import { Menu } from './pages/MenuPage'
 import { Logs } from './pages/Logs'
 import { ExerciseLogs } from './pages/ExerciseLogs'
 import { AddLog } from './pages/AddLog'
+import { CreateLogAI } from './pages/CreateLogAI'
 import { Profile } from './pages/Profile'
 import { Explore } from './pages/Explore'
 import { Messages } from './pages/Messages'
@@ -42,6 +43,7 @@ export default function App() {
     <Route path="/logs" element={<ProtectedRoute><Logs /></ProtectedRoute>} />
     <Route path="/logs/detail" element={<ProtectedRoute><ExerciseLogs/></ProtectedRoute>} />
     <Route path="/logs/add" element={<ProtectedRoute><AddLog /></ProtectedRoute>} />
+    <Route path="/logs/add-ai" element={<ProtectedRoute><CreateLogAI /></ProtectedRoute>} />
     <Route path="/calendar" element={<ProtectedRoute><Calendar /></ProtectedRoute>} />
     <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
     <Route path="/profile/:userId" element={<ProtectedRoute><Profile /></ProtectedRoute>} />

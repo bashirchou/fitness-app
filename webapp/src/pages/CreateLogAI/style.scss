@@ -1,0 +1,42 @@
+.ai-log-form {
+  width: 75%;
+  margin: 58px auto 0;
+  display: grid;
+  gap: 10px;
+}
+
+.ai-log-form label {
+  margin-top: 6px;
+  font-size: 18px;
+}
+
+.ai-log-form textarea {
+  width: 100%;
+  min-height: 180px;
+  resize: vertical;
+  border: 0;
+  border-radius: 0;
+  background: #d9d9d9;
+  color: #0b0b0b;
+  padding: 14px;
+  font: inherit;
+  font-size: 18px;
+  box-sizing: border-box;
+}
+
+.ai-log-count {
+  margin-left: auto;
+  color: #d9d9d9;
+  font-size: 15px;
+}
+
+.ai-log-form .button {
+  margin-top: 4px;
+}
+
+@media (max-width: 700px) {
+  .ai-log-form {
+    width: calc(100% - 32px);
+    margin-top: 24px;
+  }
+}

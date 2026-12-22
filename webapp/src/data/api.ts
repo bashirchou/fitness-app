@@ -82,4 +82,8 @@ export class ApiClient {
   getConversations = () => this.request<Conversation[]>('GET', '/conversations')
   getMessages = (userId: string) => this.request<Message[]>('GET', `/messages/${userId}`)
   sendMessage = (userId: string, body: string) => this.request<Message>('POST', `/messages/${userId}`, { body })
+  createLogWithAi = (text: string) => this.request<{ result: LogEntry[] }>('POST', '/ai-generated', {
+    text,
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  })
 }

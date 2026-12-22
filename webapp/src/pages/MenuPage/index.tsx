@@ -13,6 +13,10 @@ export function Menu() {
       navigate('/login')
       return
     }
+    if (item === 'Create Log with AI') {
+      navigate('/logs/add-ai')
+      return
+    }
     navigate(`/${item.toLowerCase()}`)
   }
   return <Screen title="RivAlly Fitness">
