@@ -14,6 +14,7 @@ export function ExerciseLogs() {
   const navigate = useNavigate()
   const [logs, setLogs] = useState<LogEntry[]>([])
   const [deleting, setDeleting] = useState(false)
+  const [deletingLogId, setDeletingLogId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const exercise = search.get('exercise') || undefined
   const date = search.get('date') || undefined
@@ -41,6 +42,18 @@ export function ExerciseLogs() {
     }
   }
 
+  const deleteLog = async (log: LogEntry) => {
+    if (deletingLogId) return
+    if (!window.confirm(`Delete ${log.exerciseName} log for ${formatDate(log.dateIso)}?`)) return
+    setDeletingLogId(log.id)
+    try {
+      await api.deleteLog(log.id)
+      setLogs((current) => current.filter((item) => item.id !== log.id))
+    } finally {
+      setDeletingLogId(null)
+    }
+  }
+
   return <Screen
     title={title}
     back
@@ -53,7 +66,12 @@ export function ExerciseLogs() {
       {logs.map((log) => <article className="workout-card" key={log.id}>
         <div className="card-head">
           <b>{log.exerciseName}</b>
-          {log.userId === session?.user.id && <Button variant="dark" onClick={() => navigate(`/logs/add?id=${log.id}&exercise=${encodeURIComponent(log.exerciseName)}&date=${log.dateIso}`)}>EDIT</Button>}
+          {log.userId === session?.user.id && <div className="card-actions">
+            <Button variant="dark" aria-label={`Edit ${log.exerciseName} log`} onClick={() => navigate(`/logs/add?id=${log.id}&exercise=${encodeURIComponent(log.exerciseName)}&date=${log.dateIso}`)}>EDIT</Button>
+            <Button variant="red" aria-label={`Delete ${log.exerciseName} log`} disabled={deletingLogId === log.id} onClick={() => deleteLog(log)}>
+              {deletingLogId === log.id ? 'Deleting...' : <img src={trashIcon} alt="Delete" />}
+            </Button>
+          </div>}
         </div>
         {log.sets.map((set) => <div className="set-row" key={set.setNumber}><b>Set {set.setNumber}</b><span>{set.weight} x {set.reps}</span></div>)}
       </article>)}
