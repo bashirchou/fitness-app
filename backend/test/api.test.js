@@ -310,6 +310,7 @@ describeDb('API with a real database', () => {
       await as(alice).patch('/users/me', { username: 'alicia' });
       expect((await as(alice).get('/logs')).body[0].username).toBe('alicia');
       const bob = await signup('bob');
+      await as(bob).post(`/users/${alice.id}/follow`);
       expect((await as(bob).get('/feed')).body.items[0].username).toBe('alicia');
       expect((await as(bob).get('/users?q=alic')).body.map((u) => u.username)).toEqual(['alicia']);
     });
