@@ -1019,6 +1019,7 @@ describeDb('API with a real database', () => {
     test('deleting a user removes their data (cascade)', async () => {
       const alice = await signup('alice');
       const bob = await signup('bob');
+      const cara = await signup('cara');
       await addLog(alice, bench('2026-11-25'));
       await as(alice).post(`/messages/${bob.id}`, { body: 'hi' });
       await as(alice).post(`/users/${bob.id}/follow`);
