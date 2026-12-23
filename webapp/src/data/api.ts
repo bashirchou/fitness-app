@@ -3,10 +3,12 @@ import type { BasicOk, Conversation, Exercise, LogEntry, Message, Paged, Profile
 export class ApiClient {
   private getBaseUrl: () => string
   private getToken: () => string | null
+  private onUnauthorized: () => void
 
-  constructor(getBaseUrl: () => string, getToken: () => string | null) {
+  constructor(getBaseUrl: () => string, getToken: () => string | null, onUnauthorized: () => void = () => {}) {
     this.getBaseUrl = getBaseUrl
     this.getToken = getToken
+    this.onUnauthorized = onUnauthorized
   }
 
   private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -23,6 +25,10 @@ export class ApiClient {
     }
     if (response.status === 204) return undefined as T
     const data = await response.json().catch(() => null)
+    if (response.status === 401) {
+      this.onUnauthorized()
+      throw new Error('unauthorized')
+    }
     if (!response.ok) throw new Error(data?.error || `Request failed (${response.status})`)
     return data as T
   }
@@ -74,6 +80,10 @@ export class ApiClient {
       throw new Error('Cannot reach the server')
     }
     const data = await response.json().catch(() => null)
+    if (response.status === 401) {
+      this.onUnauthorized()
+      throw new Error('unauthorized')
+    }
     if (!response.ok) throw new Error(data?.error || `Request failed (${response.status})`)
     return data as Profile
   }

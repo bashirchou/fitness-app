@@ -30,7 +30,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const tokenRef = useRef<string | null>(session?.token || null)
   const urlRef = useRef(apiUrl)
   urlRef.current = apiUrl
-  const api = useMemo(() => new ApiClient(() => urlRef.current, () => tokenRef.current), [])
+
+  const logout = useCallback(() => {
+    tokenRef.current = null
+    setSession(null)
+    localStorage.removeItem('fitness-session')
+  }, [])
+
+  const api = useMemo(() => new ApiClient(() => urlRef.current, () => tokenRef.current, logout), [logout])
 
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -67,7 +74,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     resendConfirmation: async (email) => (await api.resendConfirmation(email)).message || 'If this account is pending verification, we sent a confirmation email.',
     resetPassword: async (token, password) => { await api.resetPassword(token, password) },
     confirmEmail: async (token) => { await api.confirmEmail(token) },
-    logout: () => { tokenRef.current = null; setSession(null); localStorage.removeItem('fitness-session') },
+    logout,
     notify,
   }
 
