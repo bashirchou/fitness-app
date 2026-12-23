@@ -17,6 +17,7 @@ type ContextValue = {
   resetPassword: (token: string, password: string) => Promise<void>
   confirmEmail: (token: string) => Promise<void>
   logout: () => void
+  notify: (message: string, type?: 'success' | 'error') => void
 }
 
 const DataContext = createContext<ContextValue | null>(null)
@@ -30,6 +31,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const urlRef = useRef(apiUrl)
   urlRef.current = apiUrl
   const api = useMemo(() => new ApiClient(() => urlRef.current, () => tokenRef.current), [])
+
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const notify = useCallback((message: string, type: 'success' | 'error' = 'success') => {
+    if (toastTimer.current) clearTimeout(toastTimer.current)
+    setToast({ message, type })
+    toastTimer.current = setTimeout(() => setToast(null), 3200)
+  }, [])
 
   const start = useCallback((value: Session) => {
     tokenRef.current = value.token
@@ -59,9 +68,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
     resetPassword: async (token, password) => { await api.resetPassword(token, password) },
     confirmEmail: async (token) => { await api.confirmEmail(token) },
     logout: () => { tokenRef.current = null; setSession(null); localStorage.removeItem('fitness-session') },
+    notify,
   }
 
-  return <DataContext.Provider value={value}>{children}</DataContext.Provider>
+  return <DataContext.Provider value={value}>
+    {children}
+    {toast ? <div className={`app-toast app-toast-${toast.type}`} role="status" aria-live="polite">
+      <span>{toast.type === 'success' ? '✓' : '!'}</span>
+      {toast.message}
+    </div> : null}
+  </DataContext.Provider>
 }
 
 export function useData() {

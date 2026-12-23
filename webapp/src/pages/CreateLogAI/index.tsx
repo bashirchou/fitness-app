@@ -7,7 +7,7 @@ import './style.scss'
 const MAX_PROMPT_LENGTH = 500
 
 export function CreateLogAI() {
-  const { api } = useData()
+  const { api, notify } = useData()
   const navigate = useNavigate()
   const [action, setAction] = useState('Add Workout Log')
   const [prompt, setPrompt] = useState('')
@@ -25,9 +25,12 @@ export function CreateLogAI() {
     setSubmitting(true)
     try {
       await api.createLogWithAi(text)
+      notify('Workout log created')
       navigate('/logs')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not create workout log')
+      const message = e instanceof Error ? e.message : 'Could not create workout log'
+      setError(message)
+      notify(message, 'error')
     } finally {
       setSubmitting(false)
     }

@@ -43,7 +43,7 @@ function WorkoutLogCard({ log, onEdit, onDelete, deleting }: { log: LogEntry; on
 
 // Route params: userId (default: me), exercise (optional), date (optional).
 export default function ExerciseLogs({ navigation, route }: any) {
-  const { api, session } = useDataSource();
+  const { api, session, notify } = useDataSource();
   const { userId, exercise, date } = route.params ?? {};
   const { data, loading, error, reload } = useLoad(() => api.getLogs({ userId, exercise, date }), [api, userId, exercise, date]);
   const logs = data ?? [];
@@ -57,8 +57,13 @@ export default function ExerciseLogs({ navigation, route }: any) {
       setConfirmDelete(true);
       return;
     }
-    await api.deleteLogsByDate(date);
-    navigation.goBack();
+    try {
+      await api.deleteLogsByDate(date);
+      notify('Logs deleted');
+      navigation.goBack();
+    } catch (err) {
+      notify((err as Error).message, 'error');
+    }
   };
 
   const deleteLog = (log: LogEntry) => {
@@ -75,7 +80,10 @@ export default function ExerciseLogs({ navigation, route }: any) {
             setDeletingLogId(log.id);
             try {
               await api.deleteLog(log.id);
+              notify(`Deleted log for ${log.exerciseName}`, "success");
               reload();
+            } catch (error) {
+              notify("Failed to delete log", "error");
             } finally {
               setDeletingLogId(null);
             }

@@ -13,7 +13,7 @@ const createDefaultSet = (): ExerciseSet => ({
 })
 
 export function AddLog() {
-  const { api } = useData()
+  const { api, notify } = useData()
   const navigate = useNavigate()
   const [params] = useSearchParams()
 
@@ -122,13 +122,17 @@ export function AddLog() {
       )
 
       if (addAnother && !params.get('id')) {
+        notify('Log added')
         setSets([createDefaultSet()])
         return
       }
 
+      notify(params.get('id') ? 'Log updated' : 'Log created')
       navigate(-1)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save log')
+      const message = e instanceof Error ? e.message : 'Could not save log'
+      setError(message)
+      notify(message, 'error')
     } finally {
       saveLock.current = false
       setSaving(false)

@@ -10,7 +10,7 @@ import { LoadingComponent } from '../../components/LoadingComponent'
 const USERNAME_RE = /^[A-Za-z0-9_]{2,24}$/
 
 export function Profile() {
-  const { api, updateSessionUser } = useData()
+  const { api, updateSessionUser, notify } = useData()
   const params = useParams()
   const navigate = useNavigate()
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -74,8 +74,11 @@ export function Profile() {
     try {
       const updated = await api.updateProfile(patch)
       setProfile(updated)
+      notify('Profile updated')
     } catch (err) {
-      setProfileError((err as Error).message)
+      const message = (err as Error).message
+      setProfileError(message)
+      notify(message, 'error')
     } finally {
       setSavingProfile(false)
     }
@@ -93,8 +96,11 @@ export function Profile() {
     setProfileError(null)
     try {
       setProfile(await api.setAvatar(file))
+      notify('Profile photo updated')
     } catch (err) {
-      setProfileError((err as Error).message)
+      const message = (err as Error).message
+      setProfileError(message)
+      notify(message, 'error')
     } finally {
       setAvatarSaving(false)
     }
@@ -128,7 +134,15 @@ export function Profile() {
       />
       {avatarSaving ? <p className="profile-avatar-status">Uploading...</p> : null}
     </>}
-    <div className="profile-actions">{profile.isMe ? <><Button variant="light" onClick={() => navigate('/messages')}>Messages</Button><Button variant="light" onClick={() => navigate('/logs')}>Logs</Button></> : <><Button variant="light" onClick={async () => setProfile(await api.toggleFollow(profile.userId).then((r) => ({ ...profile, ...r })))}>{profile.isFollowing ? 'Unfollow' : 'Follow'}</Button><Button variant="light" onClick={() => navigate(`/chat/${profile.userId}`)}>Message</Button></>}</div>
+    <div className="profile-actions">{profile.isMe ? <><Button variant="light" onClick={() => navigate('/messages')}>Messages</Button><Button variant="light" onClick={() => navigate('/logs')}>Logs</Button></> : <><Button variant="light" onClick={async () => {
+      try {
+        const result = await api.toggleFollow(profile.userId)
+        setProfile({ ...profile, ...result })
+        notify(result.isFollowing ? `You followed ${profile.username}` : `You unfollowed ${profile.username}`)
+      } catch (err) {
+        notify((err as Error).message, 'error')
+      }
+    }}>{profile.isFollowing ? 'Unfollow' : 'Follow'}</Button><Button variant="light" onClick={() => navigate(`/chat/${profile.userId}`)}>Message</Button></>}</div>
     <dl className="profile-info">
       <div>
         <dt>Username</dt>

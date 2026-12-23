@@ -11,7 +11,7 @@ type SetDraft = { weight: string; reps: string };
 
 // Route params: log (edit mode), date (preset day, also returned from the Calendar in pick mode).
 export default function AddLog({ navigation, route }: any) {
-  const { api } = useDataSource();
+  const { api, notify } = useDataSource();
   const log: LogEntry | undefined = route.params?.log;
   const isEdit = !!log;
 
@@ -70,10 +70,12 @@ export default function AddLog({ navigation, route }: any) {
     setBusy(true);
     try {
       await api.saveLog({ exercise: exerciseName, date, notes: notes.trim() || null, sets: parsed }, log?.id);
+      notify(isEdit ? 'Log updated' : 'Log created');
       navigation.goBack();
     } catch (e) {
-      saveLock.current = false;
-      setFormError((e as Error).message);
+      const message = (e as Error).message;
+      setFormError(message);
+      notify(message, 'error');
       setBusy(false);
     }
   };
@@ -96,12 +98,15 @@ export default function AddLog({ navigation, route }: any) {
     setBusy(true);
     try {
       await api.saveLog({ exercise: exerciseName, date, notes: notes.trim() || null, sets: parsed });
+      notify('Log added');
       setExercise("Bench Press");
       setSets([{ weight: "", reps: "" }]);
       setNotes("");
       setBusy(false);
     } catch (e) {
-      setFormError((e as Error).message);
+      const message = (e as Error).message;
+      setFormError(message);
+      notify(message, 'error');
       setBusy(false);
     }
   };
@@ -114,9 +119,12 @@ export default function AddLog({ navigation, route }: any) {
     }
     try {
       await api.deleteLog(log.id);
+      notify('Log deleted');
       navigation.goBack();
     } catch (e) {
-      setFormError((e as Error).message);
+      const message = (e as Error).message;
+      setFormError(message);
+      notify(message, 'error');
     }
   };
 

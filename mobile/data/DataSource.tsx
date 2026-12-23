@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { createHttpApi } from './httpApi';
 import { Api, Session } from './types';
 
@@ -13,6 +14,7 @@ type DataSourceValue = {
   logout: () => void;
   apiUrl: string;
   setApiUrl: (url: string) => void;
+  notify: (message: string, type?: 'success' | 'error') => void;
 };
 
 const DataSourceContext = createContext<DataSourceValue | null>(null);
@@ -22,9 +24,11 @@ const DEFAULT_API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:808
 export function DataSourceProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [apiUrl, setApiUrl] = useState(DEFAULT_API_URL);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   const tokenRef = useRef<string | null>(null);
   const urlRef = useRef(apiUrl);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   urlRef.current = apiUrl;
 
   const httpApi = useMemo(() => createHttpApi(() => urlRef.current, () => tokenRef.current), []);
@@ -40,6 +44,12 @@ export function DataSourceProvider({ children }: { children: React.ReactNode }) 
     setSession(null);
   }, []);
 
+  const notify = useCallback((message: string, type: 'success' | 'error' = 'success') => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    setToast({ message, type });
+    toastTimer.current = setTimeout(() => setToast(null), 3200);
+  }, []);
+
   const value = useMemo<DataSourceValue>(
     () => ({
       api,
@@ -52,11 +62,19 @@ export function DataSourceProvider({ children }: { children: React.ReactNode }) 
       logout,
       apiUrl,
       setApiUrl,
+      notify,
     }),
-    [api, session, start, logout, apiUrl],
+    [api, session, start, logout, apiUrl, notify],
   );
 
-  return <DataSourceContext.Provider value={value}>{children}</DataSourceContext.Provider>;
+  return (
+    <DataSourceContext.Provider value={value}>
+      {children}
+      {toast ? <View pointerEvents="none" style={[styles.toast, toast.type === 'error' && styles.toastError]}>
+        <Text style={styles.toastText}>{toast.message}</Text>
+      </View> : null}
+    </DataSourceContext.Provider>
+  );
 }
 
 export function useDataSource(): DataSourceValue {
@@ -64,3 +82,24 @@ export function useDataSource(): DataSourceValue {
   if (!ctx) throw new Error('useDataSource must be used inside DataSourceProvider');
   return ctx;
 }
+
+const styles = StyleSheet.create({
+  toast: {
+    position: 'absolute',
+    top: 50,
+    left: 0,
+    right: 0,
+    padding: 16,
+    borderRadius: 8,
+    margin: 16,
+    elevation: 2,
+    backgroundColor: '#262626',
+  },
+  toastText: {
+    color: 'white',
+    textAlign: 'center',
+  },
+  toastError: {
+    backgroundColor: 'red',
+  },
+});

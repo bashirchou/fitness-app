@@ -12,14 +12,19 @@ const LIFTS = [
 ] as const;
 
 export default function Profile({ navigation, route }: any) {
-  const { api } = useDataSource();
+  const { api, notify } = useDataSource();
   const userId: string | undefined = route.params?.userId;
   const { data: p, loading, error, reload } = useLoad(() => api.getProfile(userId), [api, userId]);
 
   const toggleFollow = async () => {
     if (!p) return;
-    await api.toggleFollow(p.userId).catch(() => undefined);
-    reload();
+    try {
+      const result = await api.toggleFollow(p.userId);
+      notify(result.isFollowing ? `You followed ${p.username}` : `You unfollowed ${p.username}`);
+      reload();
+    } catch (err) {
+      notify((err as Error).message || 'Could not update follow status', 'error');
+    }
   };
 
   const rows = p

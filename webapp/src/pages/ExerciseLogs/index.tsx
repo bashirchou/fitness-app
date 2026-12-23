@@ -9,7 +9,7 @@ import addIcon from '../../assets/add-icon.svg'
 import trashIcon from '../../assets/trash-icon.svg'
 
 export function ExerciseLogs() {
-  const { api, session } = useData()
+  const { api, session, notify } = useData()
   const [search] = useSearchParams()
   const navigate = useNavigate()
   const [logs, setLogs] = useState<LogEntry[]>([])
@@ -36,7 +36,10 @@ export function ExerciseLogs() {
     setDeleting(true)
     try {
       await api.deleteLogsByDate(date)
+      notify('Logs deleted')
       navigate('/logs')
+    } catch (err) {
+      notify((err as Error).message, 'error')
     } finally {
       setDeleting(false)
     }
@@ -49,6 +52,9 @@ export function ExerciseLogs() {
     try {
       await api.deleteLog(log.id)
       setLogs((current) => current.filter((item) => item.id !== log.id))
+      notify('Log deleted')
+    } catch (err) {
+      notify((err as Error).message, 'error')
     } finally {
       setDeletingLogId(null)
     }

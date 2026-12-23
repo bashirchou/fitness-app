@@ -21,7 +21,7 @@ function ChatBubble({ m }: { m: Message }) {
 
 // Route params: userId, username.
 export default function Chat({ navigation, route }: any) {
-  const { api, apiUrl, session } = useDataSource();
+  const { api, apiUrl, session, notify } = useDataSource();
   const { userId, username } = route.params;
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -39,9 +39,12 @@ export default function Chat({ navigation, route }: any) {
     try {
       await api.sendMessage(userId, body);
       setText("");
+      notify("Message sent");
       reload();
     } catch (e) {
-      setSendError((e as Error).message);
+      const message = (e as Error).message;
+      setSendError(message);
+      notify(message, "error");
     } finally {
       setSending(false);
     }

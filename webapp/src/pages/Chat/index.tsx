@@ -8,7 +8,7 @@ import { Button, Screen } from '../../components/UI'
 import { LoadingComponent } from '../../components/LoadingComponent'
 
 export function Chat() {
-  const { api, apiUrl, session } = useData()
+  const { api, apiUrl, session, notify } = useData()
   const { userId = '' } = useParams()
   const [messages, setMessages] = useState<Message[]>([])
   const [body, setBody] = useState('')
@@ -34,11 +34,16 @@ export function Chat() {
 
   const send = async () => {
     if (!body.trim()) return
-    const message = await api.sendMessage(userId, body.trim())
-    setMessages((items) => items.some((item) => item.id === message.id)
-      ? items
-      : [...items, message])
-    setBody('')
+    try {
+      const message = await api.sendMessage(userId, body.trim())
+      setMessages((items) => items.some((item) => item.id === message.id)
+        ? items
+        : [...items, message])
+      setBody('')
+      notify('Message sent')
+    } catch (err) {
+      notify((err as Error).message, 'error')
+    }
   }
 
   return <Screen title="Chat" back>
