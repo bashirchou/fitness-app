@@ -1,7 +1,7 @@
 import { StyleSheet } from "react-native";
 import { Button, Screen } from "../ui";
 
-const ITEMS = ["Logs", "Calendar", "Explore", "Profile", "Messages"];
+const ITEMS = ["Logs", "Calendar", "Explore", "Profile", "Messages", "1 Rep Max"];
 
 export default function Menu({ navigation }: any) {
   return (

@@ -16,6 +16,7 @@ import { Chat } from './pages/Chat'
 import { Calendar } from './pages/Calendar'
 import { Settings } from './pages/Settings'
 import { Information } from './pages/InformationPage'
+import { OneRepMax } from './pages/OneRepMax'
 import { useData } from './data/context'
 
 function LoginRoute() {
@@ -51,6 +52,7 @@ export default function App() {
     <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
     <Route path="/chat/:userId" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
     <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+    <Route path="/1-rep-max" element={<ProtectedRoute><OneRepMax /></ProtectedRoute>} />
     <Route path="*"  element={session ? <ProtectedRoute><Menu /></ProtectedRoute> : <Navigate to="/login" replace />} />
   </Routes></BrowserRouter>
 }

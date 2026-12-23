@@ -18,6 +18,7 @@ import Messages from './Components/Messages';
 import Chat from './Components/Chat';
 import Explore from './Components/Explore';
 import Settings from './Components/Settings';
+import OneRepMax from './Components/OneRepMax';
 
 const Stack = createNativeStackNavigator();
 
@@ -72,6 +73,7 @@ export default function App() {
             <Stack.Screen name="Chat" component={Chat} />
             <Stack.Screen name="Explore" component={Explore} />
             <Stack.Screen name="Settings" component={Settings} />
+            <Stack.Screen name="1 Rep Max" component={OneRepMax} />
           </Stack.Navigator>
         </NavigationContainer>
 

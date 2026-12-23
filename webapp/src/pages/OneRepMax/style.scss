@@ -1,0 +1,11 @@
+.one-rm { max-width: 430px; margin: 24px auto 0; display: flex; flex-direction: column; gap: 16px; }
+.one-rm-unit { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.one-rm label { display: flex; flex-direction: column; gap: 6px; font-size: 22px; }
+.one-rm input { height: 54px; border: 2px solid #d7d7d7; border-radius: 6px; background: #4a4a4a; color: #fff; padding: 0 14px; font-size: 28px; }
+.one-rm-result { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 6px; padding: 18px; background: #982929; border: 2px solid #fff; border-radius: 8px; }
+.one-rm-result span { font-size: 22px; }
+.one-rm-result strong { font-size: 42px; }
+.one-rm-percentages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.one-rm-percentages div { display: flex; flex-direction: column; align-items: center; padding: 10px 4px; background: #555; border-radius: 6px; }
+.one-rm-percentages strong { color: #fff; }
+.one-rm-note, .one-rm-error { color: #ddd; text-align: center; font-size: 18px; }

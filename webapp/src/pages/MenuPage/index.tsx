@@ -17,6 +17,10 @@ export function Menu() {
       navigate('/logs/add-ai')
       return
     }
+    if (item === '1 Rep Max') {
+      navigate('/1-rep-max')
+      return
+    }
     navigate(`/${item.toLowerCase()}`)
   }
   return <Screen title="RivAlly Fitness">
