@@ -20,7 +20,7 @@ router.get(
   wrap(async (req, res) => {
     const { exercise, date, from, to } = req.query;
     for (const d of [date, from, to]) if (d !== undefined && !isIsoDate(d)) throw new HttpError(400, 'dates must be YYYY-MM-DD');
-    res.json(await fetchLogs({ userId: targetUser(req), exercise, date, from, to }));
+    res.json(await fetchLogs({ userId: targetUser(req), exercise, date, from, to, viewerId: req.userId }));
   }),
 );
 
@@ -41,28 +41,32 @@ router.get(
     }
 
     const filter = `FROM workouts w
+      JOIN users u ON u.id = w.user_id
       WHERE w.user_id = $1
-        AND ($2::text IS NULL OR EXISTS (
-          SELECT 1
-          FROM workout_exercises we
-          JOIN exercises e ON e.id = we.exercise_id
-          WHERE we.workout_id = w.id
-            AND lower(e.name) = lower($2)
-        ))
+        AND (w.user_id = $7 OR (u.visibility = 'public' OR (u.visibility = 'followers' AND EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = $7 AND f.followee_id = w.user_id))))
+        AND EXISTS (
+          SELECT 1 FROM workout_exercises ve
+          JOIN exercises ee ON ee.id = ve.exercise_id
+          WHERE ve.workout_id = w.id
+            AND ($2::text IS NULL OR lower(ee.name) = lower($2))
+            AND (ve.visibility = 'public' OR (ve.visibility = 'followers' AND EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = $7 AND f.followee_id = w.user_id)) OR w.user_id = $7)
+        )
         AND ($3::date IS NULL OR w.performed_on >= $3::date)
         AND ($4::date IS NULL OR w.performed_on < $4::date)`;
+
+    const baseParams = [userId, exercise, startDate, endDate, pageSize, offset, req.userId];
 
     const [total, { rows }] = await Promise.all([
       pool.query(
         `SELECT COUNT(DISTINCT w.performed_on)::int AS n ${filter}`,
-        [userId, exercise, startDate, endDate],
+        baseParams,
       ),
       pool.query(
         `SELECT DISTINCT to_char(w.performed_on, 'YYYY-MM-DD') AS date_iso
          ${filter}
          ORDER BY date_iso DESC
          LIMIT $5 OFFSET $6`,
-        [userId, exercise, startDate, endDate, pageSize, offset],
+        baseParams,
       ),
     ]);
 
@@ -80,7 +84,7 @@ router.post(
   wrap(async (req, res) => {
     const input = validateLogInput(req.body);
     const id = await withTransaction((client) => saveLog(client, req.userId, input));
-    res.status(201).json((await fetchLogs({ id }))[0]);
+    res.status(201).json((await fetchLogs({ id, viewerId: req.userId }))[0]);
   }),
 );
 
@@ -99,7 +103,7 @@ router.get(
   '/logs/:id',
   wrap(async (req, res) => {
     const id = await requireOwnLog(req);
-    res.json((await fetchLogs({ id }))[0]);
+    res.json((await fetchLogs({ id, viewerId: req.userId }))[0]);
   }),
 );
 
@@ -109,7 +113,7 @@ router.put(
     const id = await requireOwnLog(req);
     const input = validateLogInput(req.body);
     await withTransaction((client) => saveLog(client, req.userId, input, id));
-    res.json((await fetchLogs({ id }))[0]);
+    res.json((await fetchLogs({ id, viewerId: req.userId }))[0]);
   }),
 );
 
@@ -131,10 +135,10 @@ router.get(
     const { page, pageSize, offset } = parsePaging(req.query, 10);
     const [total, items] = await Promise.all([
       pool.query(
-        'SELECT COUNT(*)::int AS n FROM workout_exercises we JOIN workouts w ON w.id = we.workout_id WHERE w.user_id <> $1',
+        'SELECT COUNT(*)::int AS n FROM workout_exercises we JOIN workouts w ON w.id = we.workout_id JOIN users u ON u.id = w.user_id WHERE w.user_id <> $1 AND (w.user_id = $1 OR (u.visibility = \'public\' OR (u.visibility = \'followers\' AND EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = $1 AND f.followee_id = w.user_id)))) AND (we.visibility = \'public\' OR (we.visibility = \'followers\' AND EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = $1 AND f.followee_id = w.user_id)))',
         [req.userId],
       ),
-      fetchLogs({ excludeUserId: req.userId, limit: pageSize, offset }),
+      fetchLogs({ excludeUserId: req.userId, limit: pageSize, offset, viewerId: req.userId }),
     ]);
     res.json({ items, page, pageCount: Math.max(1, Math.ceil(total.rows[0].n / pageSize)) });
   }),

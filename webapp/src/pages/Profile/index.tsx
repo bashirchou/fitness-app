@@ -24,6 +24,8 @@ export function Profile() {
   const [editingField, setEditingField] = useState<'username' | 'sport' | 'weight' | 'height'|null>(null)
   const [weightInput, setWeightInput] = useState(profile?.weight || "")
   const [heightInput, setHeightInput] = useState(profile?.height || "")
+  const [accountVisibility, setAccountVisibility] = useState<'public' | 'followers' | 'private'>('public')
+  const [fieldVisibility, setFieldVisibility] = useState<Record<string, 'public' | 'followers' | 'private'>>({})
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   useEffect(() => {
     setProfileLoading(true)
@@ -41,6 +43,11 @@ export function Profile() {
     updateSessionUser({ username: profile.username, avatarUri: profile.avatarUri })
   }, [profile?.isMe, profile?.username, profile?.sport, profile?.weight, profile?.height, profile?.avatarUri, updateSessionUser])
   useEffect(() => { api.getSports().then(setSports).catch(() => setSports([])) }, [api])
+  useEffect(() => {
+    if (!profile) return
+    setAccountVisibility(profile.visibility || 'public')
+    setFieldVisibility(profile.fieldVisibility || {})
+  }, [profile])
   if (profileLoading) return <Screen title="Profile" back><LoadingComponent /></Screen>
   if (!profile) return <Screen title="Profile" back><p className="empty">Profile not found.</p></Screen>
 
@@ -57,7 +64,7 @@ export function Profile() {
       return
     }
 
-    const patch: { username?: string; sport?: string; weight?: string; height?: string } = {}
+    const patch: { username?: string; sport?: string; weight?: string; height?: string; visibility?: 'public' | 'followers' | 'private'; fieldVisibility?: Record<string, 'public' | 'followers' | 'private'> } = { visibility: accountVisibility, fieldVisibility }
     if (nextUsername !== profile.username) patch.username = nextUsername
     if (sportInput !== profile.sport) patch.sport = sportInput
 
@@ -67,7 +74,7 @@ export function Profile() {
     const nextHeight = heightInput.trim()
     if (nextHeight && nextHeight !== profile.height) patch.height = nextHeight
 
-    if (!patch.username && !patch.sport && !patch.weight && !patch.height) return
+    if (Object.keys(patch).length === 0) return
 
     setSavingProfile(true)
     setProfileError(null)
@@ -195,5 +202,18 @@ export function Profile() {
     </dl>
     {profile.isMe ? <><Button variant="red" className="profile-save-button" onClick={saveProfile}>{savingProfile ? 'Saving...' : 'Save profile'}</Button>{profileError ? <p className="form-error profile-edit-error">{profileError}</p> : null}</> : null}
     <div className="pr-grid"><button onClick={() => navigate(`/logs/detail?exercise=Bench%20Press&userId=${profile.userId}`)}><span>Bench</span><strong>{profile.prs.bench}</strong></button><button onClick={() => navigate(`/logs/detail?exercise=Squat&userId=${profile.userId}`)}><span>Squat</span><strong>{profile.prs.squat}</strong></button><button onClick={() => navigate(`/logs/detail?exercise=Deadlift&userId=${profile.userId}`)}><span>Deadlift</span><strong>{profile.prs.deadlift}</strong></button></div>
+    {profile.isMe && <div className="profile-info" style={{ marginBottom: 16 }}>
+      <label>Account visibility
+        <select className="profile-inline-select" value={accountVisibility} onChange={(e) => setAccountVisibility(e.target.value as 'public' | 'followers' | 'private')}>
+          <option value="public">Public</option><option value="followers">Followers only</option><option value="private">Private / hidden</option>
+        </select>
+      </label>
+      {['avatar','username','sport','weight','height','age','bioTag','joinDate','prs'].map((field) => <label key={field}>
+        {field} visibility
+        <select className="profile-inline-select" value={fieldVisibility[field] || 'public'} onChange={(e) => setFieldVisibility((current) => ({ ...current, [field]: e.target.value as 'public' | 'followers' | 'private' }))}>
+          <option value="public">Public</option><option value="followers">Followers only</option><option value="private">Private / hidden</option>
+        </select>
+      </label>)}
+    </div>}
   </section></Screen>
 }

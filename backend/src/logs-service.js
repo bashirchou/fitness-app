@@ -3,7 +3,8 @@ const { HttpError, isIsoDate } = require('./http');
 const { canonicalExerciseName } = require('./exercise-catalog');
 
 const SELECT = `
-  SELECT we.id, w.user_id, u.username, to_char(w.performed_on, 'YYYY-MM-DD') AS date_iso,
+  SELECT we.id, w.user_id, u.username, u.visibility, we.visibility,
+         to_char(w.performed_on, 'YYYY-MM-DD') AS date_iso,
          e.name AS exercise_name, we.notes,
          COALESCE(
            json_agg(json_build_object('setNumber', s.set_number, 'weight', s.weight, 'reps', s.reps)
@@ -16,7 +17,7 @@ const SELECT = `
   LEFT JOIN workout_sets s ON s.workout_exercise_id = we.id`;
 
 const GROUP = `
-  GROUP BY we.id, w.user_id, u.username, w.performed_on, e.name
+  GROUP BY we.id, w.user_id, u.username, u.visibility, we.visibility, w.performed_on, e.name
   ORDER BY w.performed_on DESC, we.id DESC`;
 
 const toLogEntry = (row) => ({
@@ -26,11 +27,12 @@ const toLogEntry = (row) => ({
   dateIso: row.date_iso,
   exerciseName: row.exercise_name,
   notes: row.notes,
+  visibility: row.visibility,
   sets: row.sets,
 });
 
 async function fetchLogs(filters = {}, db = pool) {
-  const { id, userId, excludeUserId, exercise, date, from, to, limit, offset } = filters;
+  const { id, userId, excludeUserId, exercise, date, from, to, limit, offset, viewerId } = filters;
   const where = [];
   const params = [];
   const add = (sql, value) => {
@@ -41,9 +43,16 @@ async function fetchLogs(filters = {}, db = pool) {
   if (userId) add('w.user_id = ?', userId);
   if (excludeUserId) add('w.user_id <> ?', excludeUserId);
   if (exercise) add('lower(e.name) = lower(?)', exercise);
-  if (date) add('w.performed_on = ?', date);
-  if (from) add('w.performed_on >= ?', from);
-  if (to) add('w.performed_on <= ?', to);
+
+  if (viewerId) {
+    params.push(viewerId);
+    const viewerParam = `$${params.length}`;
+    where.push(`(w.user_id = ${viewerParam} OR (u.visibility = 'public' OR (u.visibility = 'followers' AND EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = ${viewerParam} AND f.followee_id = w.user_id))))`);
+    where.push(`(we.visibility = 'public' OR (we.visibility = 'followers' AND EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = ${viewerParam} AND f.followee_id = w.user_id)) OR w.user_id = ${viewerParam})`);
+  } else {
+    where.push("u.visibility = 'public'");
+    where.push("we.visibility = 'public'");
+  }
 
   let sql = `${SELECT} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ${GROUP}`;
   if (limit) {
@@ -55,7 +64,7 @@ async function fetchLogs(filters = {}, db = pool) {
 }
 
 function validateLogInput(body) {
-  const { exercise, date, notes, sets } = body || {};
+  const { exercise, date, notes, sets, visibility } = body || {};
   if (typeof exercise !== 'string' || !exercise.trim()) throw new HttpError(400, 'exercise is required');
   if (!isIsoDate(date)) throw new HttpError(400, 'date must be YYYY-MM-DD');
   if (notes != null && (typeof notes !== 'string' || notes.length > 500)) throw new HttpError(400, 'notes too long');
@@ -70,7 +79,12 @@ function validateLogInput(body) {
     if (!Number.isInteger(reps) || reps < 1 || reps > 1000) throw new HttpError(400, 'reps must be a positive whole number');
     return { weight, reps };
   });
-  return { exercise: exercise.trim(), date, notes: (notes && notes.trim()) || null, sets: cleanSets };
+  const allowedVisibility = ['public', 'followers', 'private'];
+  if (visibility !== undefined && !allowedVisibility.includes(visibility)) {
+    throw new HttpError(400, 'invalid log visibility');
+  }
+  const cleanVisibility = visibility || 'public';
+  return { exercise: exercise.trim(), date, notes: (notes && notes.trim()) || null, sets: cleanSets, visibility: cleanVisibility };
 }
 
 async function withTransaction(fn) {
@@ -111,17 +125,18 @@ async function saveLog(client, userId, input, existingId) {
 
   let logId = existingId;
   if (existingId) {
-    await client.query('UPDATE workout_exercises SET workout_id = $1, exercise_id = $2, notes = $3 WHERE id = $4', [
+    await client.query('UPDATE workout_exercises SET workout_id = $1, exercise_id = $2, notes = $3, visibility = $4 WHERE id = $5', [
       workout.rows[0].id,
       ex.rows[0].id,
       input.notes,
+      input.visibility,
       existingId,
     ]);
     await client.query('DELETE FROM workout_sets WHERE workout_exercise_id = $1', [existingId]);
   } else {
     const created = await client.query(
-      'INSERT INTO workout_exercises (workout_id, exercise_id, notes) VALUES ($1, $2, $3) RETURNING id',
-      [workout.rows[0].id, ex.rows[0].id, input.notes],
+      'INSERT INTO workout_exercises (workout_id, exercise_id, notes, visibility) VALUES ($1, $2, $3, $4) RETURNING id',
+      [workout.rows[0].id, ex.rows[0].id, input.notes, input.visibility],
     );
     logId = created.rows[0].id;
   }

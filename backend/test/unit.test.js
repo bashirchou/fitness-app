@@ -284,6 +284,7 @@ describe('validateLogInput', () => {
       date: '2026-11-30',
       notes: 'felt good',
       sets: [{ weight: 275, reps: 3 }],
+      visibility: 'public',
     });
   });
 

@@ -33,6 +33,7 @@ export function AddLog() {
   const [exerciseDropdownOpen, setExerciseDropdownOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const saveLock = useRef(false)
+  const [visibility, setVisibility] = useState<'public' | 'followers' | 'private'>('public')
 
   const loadExercises = async () => {
     setExercisesLoading(true)
@@ -68,6 +69,7 @@ export function AddLog() {
           }))
         )
         setNotes(log.notes ?? '')
+        setVisibility(log.visibility || 'public')
       })
       .catch((e) => {
         setError(e instanceof Error ? e.message : 'Could not load log')
@@ -117,7 +119,7 @@ export function AddLog() {
 
     try {
       await api.saveLog(
-        { exercise: exerciseName, date, sets: numericSets, notes: notes.trim() || null },
+        { exercise: exerciseName, date, sets: numericSets, notes: notes.trim() || null, visibility },
         params.get('id') || undefined
       )
 
@@ -247,6 +249,15 @@ export function AddLog() {
             placeholder="Notes (optional)"
             maxLength={500}
           />
+        </label>
+
+        <label>
+          Visibility
+          <select value={visibility} onChange={(e) => setVisibility(e.target.value as 'public' | 'followers' | 'private')}>
+            <option value="public">Public</option>
+            <option value="followers">Followers</option>
+            <option value="private">Private</option>
+          </select>
         </label>
 
         <h3>Sets</h3>

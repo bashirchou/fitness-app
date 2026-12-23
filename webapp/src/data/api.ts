@@ -57,7 +57,7 @@ export class ApiClient {
   searchUsers = (q: string) => this.request<Array<{ userId: string; username: string; avatarUri: string | null; sport: string }>>('GET', `/users?q=${encodeURIComponent(q)}`)
   getProfile = (userId?: string) => this.request<Profile>('GET', `/users/${userId || 'me'}`)
   getSports = () => this.request<string[]>('GET', '/sports')
-  updateProfile = (patch: { username?: string; sport?: string; bioTag?: string, weight?: string, height?: string }) => this.request<Profile>('PATCH', '/users/me', patch)
+  updateProfile = (patch: { username?: string; sport?: string; bioTag?: string, weight?: string, height?: string, age?: string, visibility?: 'public' | 'followers' | 'private', fieldVisibility?: Record<string, 'public' | 'followers' | 'private'> }) => this.request<Profile>('PATCH', '/users/me', patch)
   setAvatar = async (file: File) => {
     const token = this.getToken()
     let response: Response

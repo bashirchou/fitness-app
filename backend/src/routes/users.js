@@ -7,6 +7,7 @@ const router = express.Router();
 const LIFTS = { 'Bench Press': 'bench', Squat: 'squat', Deadlift: 'deadlift' };
 const SPORTS = ['Weightlifting', 'Powerlifting', 'Bodybuilding', 'CrossFit', 'Running', 'Cycling', 'Swimming', 'Yoga', 'Other'];
 const AVATAR_CHANGES_PER_DAY = Math.max(1, Number(process.env.AVATAR_CHANGES_PER_DAY || 5));
+const VISIBILITIES = ['public', 'followers', 'private'];
 
 const summary = (req, row) => ({
   userId: String(row.id),
@@ -31,10 +32,11 @@ async function assertAvatarChangeAllowed(client, userId) {
 
 // One profile as the app sees it. Used by the profile page and by every endpoint that edits a profile.
 async function loadProfile(req, id) {
-  // The profile row and the PR lookup do not depend on each other, so run them together.
   const [{ rows }, best] = await Promise.all([
     pool.query(
-      `SELECT u.id, u.username, u.avatar_url, u.sport, u.bio_tag, u.height, u.weight, to_char(u.created_at, 'YYYY-MM-DD') AS joined,
+      `SELECT u.id, u.username, u.avatar_url, u.sport, u.bio_tag, u.height, u.weight, u.age,
+              u.visibility, u.profile_visibility, u.age_visibility,
+              to_char(u.created_at, 'YYYY-MM-DD') AS joined,
               (SELECT COUNT(*)::int FROM follows WHERE followee_id = u.id) AS followers,
               (SELECT COUNT(*)::int FROM follows WHERE follower_id = u.id) AS following,
               EXISTS (SELECT 1 FROM follows WHERE follower_id = $2 AND followee_id = u.id) AS is_following
@@ -54,21 +56,35 @@ async function loadProfile(req, id) {
   const u = rows[0];
   if (!u) throw new HttpError(404, 'user not found');
 
+  const isMe = u.id === req.userId;
+  if (!await canViewAccount(req.userId, u.id, u.visibility, u.is_following)) {
+    throw new HttpError(404, 'user not found');
+  }
+
+  const fieldVisibility = u.profile_visibility || {};
   const prs = { bench: 0, squat: 0, deadlift: 0 };
   for (const r of best.rows) prs[LIFTS[r.name]] = r.best;
 
-  return {
+  const viewField = (key, level) => canViewField(req.userId, u.id, isMe, level, u.is_following);
+  const result = {
     ...summary(req, u),
-    bioTag: u.bio_tag,
-    joinDateIso: u.joined,
-    prs,
-    weight: u.weight,
-    height: u.height,
+    joinDateIso: viewField('joinDate', fieldVisibility.joinDate || 'public') ? u.joined : null,
+    prs: viewField('prs', fieldVisibility.prs || 'public') ? prs : { bench: null, squat: null, deadlift: null },
+    weight: viewField('weight', fieldVisibility.weight || 'public') ? u.weight : null,
+    height: viewField('height', fieldVisibility.height || 'public') ? u.height : null,
+    age: viewField('age', u.age_visibility || 'public') ? u.age : null,
+    bioTag: viewField('bioTag', fieldVisibility.bioTag || 'public') ? u.bio_tag : null,
+    sport: viewField('sport', fieldVisibility.sport || 'public') ? u.sport : null,
+    avatarUri: viewField('avatar', fieldVisibility.avatar || 'public') ? avatarUrl(req, u.avatar_url) : null,
     followersCount: u.followers,
     followingCount: u.following,
     isFollowing: u.is_following,
-    isMe: u.id === req.userId,
+    isMe,
+    visibility: u.visibility,
+    fieldVisibility: isMe ? { ...fieldVisibility, age: u.age_visibility } : undefined,
+    username: viewField('username', fieldVisibility.username || 'public') ? u.username : 'Hidden user',
   };
+  return result;
 }
 
 router.get('/sports', (req, res) => res.json(SPORTS));
@@ -80,7 +96,7 @@ router.get(
     const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
     const { rows } = await pool.query(
       `SELECT id, username, avatar_url, sport FROM users
-       WHERE id <> $1 AND ($2 = '' OR username ILIKE $3) ORDER BY lower(username), username LIMIT 30`,
+       WHERE id <> $1 AND visibility <> 'private' AND ($2 = '' OR username ILIKE $3) ORDER BY lower(username), username LIMIT 30`,
       [req.userId, q, pattern],
     );
     res.json(rows.map((row) => summary(req, row)));
@@ -91,7 +107,7 @@ router.get(
 router.patch(
   '/users/me',
   wrap(async (req, res) => {
-    const { username, sport, bioTag, weight, height } = req.body || {};
+    const { username, sport, bioTag, weight, height, age, visibility, profileVisibility, fieldVisibility } = req.body || {};
     const changes = {};
     if (username !== undefined) {
       if (typeof username !== 'string' || !/^[A-Za-z0-9_]{2,24}$/.test(username)) {
@@ -104,10 +120,10 @@ router.patch(
       changes.sport = sport;
     }
     if (bioTag !== undefined) {
-      const about = typeof bioTag === 'string' ? bioTag.trim() : '';
-      if (!about || about.length > 60) throw new HttpError(400, 'about must be 1-60 characters');
-      changes.bio_tag = about;
-      changes.bio_tag = about;
+      if (typeof bioTag !== 'string' || !bioTag.trim() || bioTag.trim().length > 60) {
+        throw new HttpError(400, 'about must be 1-60 characters');
+      }
+      changes.bio_tag = bioTag.trim();
     }
     if (weight !== undefined) {
       if (typeof weight !== 'string' || !weight.trim()) throw new HttpError(400, 'weight must be a non-empty string');
@@ -117,12 +133,49 @@ router.patch(
       if (typeof height !== 'string' || !height.trim()) throw new HttpError(400, 'height must be a non-empty string');
       changes.height = height.trim();
     }
-    const columns = Object.keys(changes);
-    if (!columns.length) throw new HttpError(400, 'nothing to update'); 
+    if (age !== undefined) {
+      if (typeof age !== 'string' || !age.trim()) throw new HttpError(400, 'age must be a non-empty string');
+      changes.age = age.trim();
+    }
+    if (visibility !== undefined) {
+      if (!VISIBILITIES.includes(visibility)) throw new HttpError(400, 'invalid account visibility');
+      changes.visibility = visibility;
+    }
+
+    const fieldMap = profileVisibility !== undefined ? profileVisibility : fieldVisibility;
+    if (fieldMap !== undefined) {
+      if (typeof fieldMap !== 'object' || Array.isArray(fieldMap)) {
+        throw new HttpError(400, 'profile visibility must be an object');
+      }
+      const allowed = ['joinDate', 'prs', 'weight', 'height', 'bioTag', 'sport', 'avatar', 'username'];
+      for (const [key, value] of Object.entries(fieldMap)) {
+        if (key === 'age') {
+          if (!VISIBILITIES.includes(value)) throw new HttpError(400, 'invalid age visibility');
+          changes.age_visibility = value;
+        } else {
+          if (!allowed.includes(key)) throw new HttpError(400, `invalid profile visibility field: ${key}`);
+          if (!VISIBILITIES.includes(value)) throw new HttpError(400, `invalid visibility value for ${key}`);
+          changes.profile_visibility = { ...(changes.profile_visibility || {}), [key]: value };
+        }
+      }
+    }
+
+    if (fieldMap && Object.prototype.hasOwnProperty.call(fieldMap, 'age')) {
+      // age has its own column for backward compatibility and simple querying
+    }
+
+    if (!Object.keys(changes).length) throw new HttpError(400, 'nothing to update');
+
+    const entries = Object.entries(changes);
+    if (changes.profile_visibility) {
+      const current = await pool.query('SELECT profile_visibility FROM users WHERE id = $1', [req.userId]);
+      changes.profile_visibility = { ...(current.rows[0]?.profile_visibility || {}), ...changes.profile_visibility };
+    }
+    const columnNames = entries.map(([key]) => key);
     try {
       await pool.query(
-        `UPDATE users SET ${columns.map((c, i) => `${c} = $${i + 1}`).join(', ')} WHERE id = $${columns.length + 1}`,
-        [...columns.map((c) => changes[c]), req.userId],
+        `UPDATE users SET ${columnNames.map((c, i) => `${c} = $${i + 1}`).join(', ')} WHERE id = $${columnNames.length + 1}`,
+        [...columnNames.map((c) => changes[c]), req.userId],
       );
     } catch (err) {
       if (err.code === '23505') throw new HttpError(409, 'username already taken');
@@ -207,5 +260,20 @@ router.post(
     res.json({ isFollowing: true });
   }),
 );
+
+// Authorization helpers
+async function canViewAccount(viewerId, targetId, targetVisibility, isFollowing) {
+  if (viewerId === targetId) return true;
+  if (targetVisibility === 'public') return true;
+  if (targetVisibility === 'followers') return Boolean(isFollowing);
+  return false;
+}
+
+function canViewField(viewerId, targetId, isMe, level, isFollowing) {
+  if (isMe || viewerId === targetId) return true;
+  if (level === 'public') return true;
+  if (level === 'followers') return Boolean(isFollowing);
+  return false;
+}
 
 module.exports = router;

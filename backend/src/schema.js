@@ -12,7 +12,13 @@ CREATE TABLE IF NOT EXISTS users (
   avatar_url TEXT,
   sport TEXT NOT NULL DEFAULT 'Weightlifting',
   bio_tag TEXT NOT NULL DEFAULT 'Tracking workouts',
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  google_sub TEXT,
+  email_confirmed_at TIMESTAMPTZ,
+  visibility TEXT NOT NULL DEFAULT 'public',
+  profile_visibility JSONB NOT NULL DEFAULT '{"avatar":"public","bioTag":"public","sport":"public","weight":"public","height":"public","joinDate":"public","prs":"public"}'::jsonb,
+  age TEXT,
+  age_visibility TEXT NOT NULL DEFAULT 'public'
 );
 CREATE TABLE IF NOT EXISTS exercises (
   id SERIAL PRIMARY KEY,
@@ -24,13 +30,15 @@ CREATE TABLE IF NOT EXISTS workouts (
   id SERIAL PRIMARY KEY,
   user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   performed_on DATE NOT NULL,
+  visibility TEXT NOT NULL DEFAULT 'public',
   UNIQUE (user_id, performed_on)
 );
 CREATE TABLE IF NOT EXISTS workout_exercises (
   id SERIAL PRIMARY KEY,
   workout_id INT NOT NULL REFERENCES workouts(id) ON DELETE CASCADE,
   exercise_id INT NOT NULL REFERENCES exercises(id),
-  notes TEXT
+  notes TEXT,
+  visibility TEXT NOT NULL DEFAULT 'public'
 );
 CREATE TABLE IF NOT EXISTS workout_sets (
   id SERIAL PRIMARY KEY,
@@ -62,6 +70,12 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub TEXT;
 ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub_key ON users (google_sub);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS email_confirmed_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS visibility TEXT NOT NULL DEFAULT 'public';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_visibility JSONB NOT NULL DEFAULT '{"avatar":"public","bioTag":"public","sport":"public","weight":"public","height":"public","joinDate":"public","prs":"public"}'::jsonb;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS age TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS age_visibility TEXT NOT NULL DEFAULT 'public';
+ALTER TABLE workouts ADD COLUMN IF NOT EXISTS visibility TEXT NOT NULL DEFAULT 'public';
+ALTER TABLE workout_exercises ADD COLUMN IF NOT EXISTS visibility TEXT NOT NULL DEFAULT 'public';
 
 CREATE TABLE IF NOT EXISTS password_reset_tokens (
   id SERIAL PRIMARY KEY,

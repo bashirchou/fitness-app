@@ -19,6 +19,7 @@ export type LogEntry = {
     dateIso: string; 
     exerciseName: string; 
     notes: string | null; 
+    visibility: Visibility;
     sets: SetEntry[] 
 };
 export type Paged<T> = {
@@ -40,6 +41,9 @@ export type Profile = {
     isMe: boolean;
     height: string;
     weight: string;
+    age: string | null;
+    fieldVisibility?: Record<string, Visibility>;
+    visibility: Visibility;
 };
 
 export type Conversation = { 
@@ -64,3 +68,4 @@ export type Exercise = {
     name: string;
     exercise_class: string;
 };
+export type Visibility = 'public' | 'followers' | 'private';
