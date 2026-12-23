@@ -173,7 +173,7 @@ export function createMockApi(): Api {
     },
 
     getFeed: async (page) => {
-      const items = logs.filter((l) => l.userId !== ME).sort(newest).map(clone);
+      const items = logs.filter((l) => l.userId !== ME && following.has(l.userId)).sort(newest).map(clone);
       return paged(items, page, FEED_PAGE_SIZE);
     },
 

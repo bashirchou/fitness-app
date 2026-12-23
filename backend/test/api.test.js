@@ -815,6 +815,9 @@ describeDb('API with a real database', () => {
       await addLog(bob, bench('2026-11-20'));
       await addLog(cara, { ...bench('2026-11-25'), exercise: 'Deadlift' });
 
+      await as(alice).post(`/users/${bob.id}/follow`);
+      await as(alice).post(`/users/${cara.id}/follow`);
+
       const res = await as(alice).get('/feed');
       expect(res.status).toBe(200);
       expect(res.body.items.map((l) => [l.username, l.dateIso])).toEqual([
@@ -828,6 +831,7 @@ describeDb('API with a real database', () => {
     test('pages 10 at a time', async () => {
       const alice = await signup('alice');
       const bob = await signup('bob');
+      await as(alice).post(`/users/${bob.id}/follow`);
       for (let d = 1; d <= 12; d++) await addLog(bob, bench(`2026-11-${String(d).padStart(2, '0')}`));
       const p1 = await as(alice).get('/feed');
       const p2 = await as(alice).get('/feed?page=2');
@@ -1018,6 +1022,7 @@ describeDb('API with a real database', () => {
       await addLog(alice, bench('2026-11-25'));
       await as(alice).post(`/messages/${bob.id}`, { body: 'hi' });
       await as(alice).post(`/users/${bob.id}/follow`);
+      await as(alice).post(`/users/${cara.id}/follow`);
       await pool.query('DELETE FROM users WHERE id = $1', [alice.id]);
       const { rows } = await pool.query(
         'SELECT (SELECT COUNT(*)::int FROM workouts) w, (SELECT COUNT(*)::int FROM workout_sets) s, (SELECT COUNT(*)::int FROM messages) m, (SELECT COUNT(*)::int FROM follows) f',

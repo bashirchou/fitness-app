@@ -131,10 +131,14 @@ router.get(
     const { page, pageSize, offset } = parsePaging(req.query, 10);
     const [total, items] = await Promise.all([
       pool.query(
-        'SELECT COUNT(*)::int AS n FROM workout_exercises we JOIN workouts w ON w.id = we.workout_id WHERE w.user_id <> $1',
+        `SELECT COUNT(*)::int AS n
+         FROM workout_exercises we
+         JOIN workouts w ON w.id = we.workout_id
+         JOIN follows f ON f.followee_id = w.user_id
+         WHERE f.follower_id = $1 AND w.user_id <> $1`,
         [req.userId],
       ),
-      fetchLogs({ excludeUserId: req.userId, limit: pageSize, offset }),
+      fetchLogs({ excludeUserId: req.userId, limit: pageSize, offset, followedOnly: true, viewerId: req.userId }),
     ]);
     res.json({ items, page, pageCount: Math.max(1, Math.ceil(total.rows[0].n / pageSize)) });
   }),

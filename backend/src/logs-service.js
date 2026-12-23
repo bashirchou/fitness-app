@@ -30,7 +30,7 @@ const toLogEntry = (row) => ({
 });
 
 async function fetchLogs(filters = {}, db = pool) {
-  const { id, userId, excludeUserId, exercise, date, from, to, limit, offset } = filters;
+  const { id, userId, excludeUserId, exercise, date, from, to, limit, offset, followedOnly, viewerId } = filters;
   const where = [];
   const params = [];
   const add = (sql, value) => {
@@ -44,6 +44,10 @@ async function fetchLogs(filters = {}, db = pool) {
   if (date) add('w.performed_on = ?', date);
   if (from) add('w.performed_on >= ?', from);
   if (to) add('w.performed_on <= ?', to);
+  if (followedOnly && viewerId) {
+    params.push(viewerId);
+    where.push(`EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = $${params.length} AND f.followee_id = w.user_id)`);
+  }
 
   let sql = `${SELECT} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ${GROUP}`;
   if (limit) {
