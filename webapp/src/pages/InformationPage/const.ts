@@ -9,5 +9,10 @@ const ENTRIES = [
     title: 'About the App',
     summary: "Discusses the app's purpose, technologies used, and development process",
   },
+  {
+    id: "about-features",
+    title: "About Features",
+    summary : "This is helpful if you dont want to create an account and are interested in the features of the application."
+  }
 ]
 export default ENTRIES;

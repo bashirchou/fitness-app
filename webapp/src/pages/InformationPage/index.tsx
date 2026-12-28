@@ -4,6 +4,7 @@ import ENTRIES from './const'
 import { AboutMe } from '../AboutMe'
 import { AboutApp } from '../AboutApp'
 import './style.scss'
+import { AboutFeature } from '../AboutFeature'
 
 export function Information() {
   const navigate = useNavigate()
@@ -17,6 +18,11 @@ export function Information() {
   if(entryId === "about-app") {
     return (
         <AboutApp/>
+    )
+  }
+  if(entryId === "about-features"){
+    return (
+        <AboutFeature/>
     )
   }
   if (entryId) {
