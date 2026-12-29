@@ -1,4 +1,4 @@
-import { Button } from "../UI"
+import { Button } from "../UIComponent/UI"
 import addIcon from '../../assets/add-icon.svg'
 
 type AddButtonProps = {

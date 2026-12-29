@@ -4,7 +4,7 @@ import { useParams } from 'react-router-dom'
 import { useData } from '../../data/context'
 import { connectRealtime } from '../../data/realtime'
 import type { Message } from '../../data/types'
-import { Button, Screen } from '../../components/UI'
+import { Button, Screen } from '../../components/UIComponent/UI'
 import { LoadingComponent } from '../../components/LoadingComponent'
 
 export function Chat() {

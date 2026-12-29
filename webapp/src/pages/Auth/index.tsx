@@ -2,7 +2,7 @@ import './style.scss'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useData } from '../../data/context'
-import { Button, Field, Screen } from '../../components/UI'
+import { Button, Field, Screen } from '../../components/UIComponent/UI'
 
 export function Auth({ signup = false }: { signup?: boolean }) {
   const { login, signup: createAccount, resendConfirmation } = useData()

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Button, Field, Screen } from '../../components/UI'
+import { Button, Field, Screen } from '../../components/UIComponent/UI'
 import { useData } from '../../data/context'
 import './style.scss'
 

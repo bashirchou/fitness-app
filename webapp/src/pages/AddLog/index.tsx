@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useData } from '../../data/context'
-import { Button, Screen } from '../../components/UI'
+import { Button, Screen } from '../../components/UIComponent/UI'
 import { LoadingComponent } from '../../components/LoadingComponent'
 import type { ExerciseSet } from './type'
 import type { Exercise } from '../../data/types'

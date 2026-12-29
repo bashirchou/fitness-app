@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from 'react-router-dom'
-import { Button, Screen } from '../../components/UI'
+import { Button, Screen } from '../../components/UIComponent/UI'
 import ENTRIES from './const'
 import { AboutMe } from '../AboutMe'
 import { AboutApp } from '../AboutApp'

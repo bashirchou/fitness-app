@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useData } from '../../data/context'
-import { Button, formatDate, Screen } from '../../components/UI'
+import { Button, formatDate, Screen } from '../../components/UIComponent/UI'
 import { LoadingComponent } from '../../components/LoadingComponent'
 import { AddButton } from '../../components/AddButtonComponent'
 import openIcon from '../../assets/open-icon.png'
@@ -46,7 +46,7 @@ return <Screen title="Logs" back action={
       <>
         <div className="log-list">{dates.items.map((date) => 
           <div className="log-row" key={date}><span>{formatDate(date)}</span>
-            <Button variant="dark" onClick={() => navigate(`/logs/detail?${exercise ? `exercise=${encodeURIComponent(exercise)}&` : ''}date=${encodeURIComponent(date)}`)}><img src={openIcon} alt="open" />
+            <Button variant="ghost" onClick={() => navigate(`/logs/detail?${exercise ? `exercise=${encodeURIComponent(exercise)}&` : ''}date=${encodeURIComponent(date)}`)}><img src={openIcon} alt="open" />
             </Button>
           </div>)}
         </div>

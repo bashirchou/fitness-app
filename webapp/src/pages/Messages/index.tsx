@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useData } from '../../data/context'
 import type { Conversation } from '../../data/types'
-import { Avatar, Screen } from '../../components/UI'
+import { Avatar, Screen } from '../../components/UIComponent/UI'
 import { LoadingComponent } from '../../components/LoadingComponent'
 import { AddButton } from '../../components/AddButtonComponent'
 

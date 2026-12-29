@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useData } from '../../data/context'
-import { Button, Field, Screen } from '../../components/UI'
+import { Button, Field, Screen } from '../../components/UIComponent/UI'
 import './style.scss'
 
 export function ForgotPassword() {

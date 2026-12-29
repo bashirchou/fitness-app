@@ -1,9 +1,9 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { useData } from '../data/context'
-import linkedInIcon from '../assets/linkedin-icon-2.svg'
-import informationIcon from '../assets/information.svg'
+import { useData } from '../../data/context'
+import linkedInIcon from '../../assets/linkedin-icon-2.svg'
+import informationIcon from '../../assets/information.svg'
 
 export function Screen({
   title,
@@ -87,7 +87,7 @@ export function Field({ error, ...props }: InputHTMLAttributes<HTMLInputElement>
   return <div className="field"><input {...props} /><p className="error">{error || ''}</p></div>
 }
 
-export function Button({ variant = 'light', className = '', children, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'light' | 'dark' | 'red' }) {
+export function Button({ variant = 'light', className = '', children, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'light' | 'dark' | 'red' | "ghost" }) {
   return <button className={`button button-${variant} ${className}`} {...props}>{children}</button>
 }
 

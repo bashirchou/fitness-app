@@ -1,7 +1,7 @@
 import './style.scss'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Button, Screen } from '../../components/UI'
+import { Button, Screen } from '../../components/UIComponent/UI'
 import { useData } from '../../data/context'
 import { LoadingComponent } from '../../components/LoadingComponent'
 

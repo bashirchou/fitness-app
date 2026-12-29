@@ -1,4 +1,4 @@
-import { Screen } from '../../components/UI'
+import { Screen } from '../../components/UIComponent/UI'
 import './style.scss'
 import addLog from '../../assets/addLog.png'
 import createAI from '../../assets/createAI.png'

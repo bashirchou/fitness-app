@@ -4,7 +4,7 @@ import { Camera } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useData } from '../../data/context'
 import type { Profile } from '../../data/types'
-import { Avatar, Button, formatDate, Screen } from '../../components/UI'
+import { Avatar, Button, formatDate, Screen } from '../../components/UIComponent/UI'
 import { LoadingComponent } from '../../components/LoadingComponent'
 
 const USERNAME_RE = /^[A-Za-z0-9_]{2,24}$/

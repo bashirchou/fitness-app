@@ -1,7 +1,7 @@
 import './style.scss'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Screen } from '../../components/UI'
+import { Screen } from '../../components/UIComponent/UI'
 import { useData } from '../../data/context'
 
 export function Calendar() {

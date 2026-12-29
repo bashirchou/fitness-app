@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Button, Screen } from '../../components/UI'
+import { Button, Screen } from '../../components/UIComponent/UI'
 import './style.scss'
 
 const round = (value: number) => Math.round(value * 10) / 10
