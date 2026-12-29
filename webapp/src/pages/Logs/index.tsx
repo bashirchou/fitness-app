@@ -5,7 +5,8 @@ import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useData } from '../../data/context'
 import { Button, formatDate, Screen } from '../../components/UI'
 import { LoadingComponent } from '../../components/LoadingComponent'
-import addIcon from '../../assets/add-icon.svg'
+import { AddButton } from '../../components/AddButtonComponent'
+import openIcon from '../../assets/open-icon.png'
 
 export function Logs() {
   const { api } = useData()
@@ -36,11 +37,28 @@ export function Logs() {
   }
   const filters = [['ALL', undefined], ['BENCH', 'Bench Press'], ['SQUAT', 'Squat'], ['DEADLIFT', 'Deadlift']] as const
 
-  return <Screen title="Logs" back action={<Button variant="dark" aria-label="New log" onClick={() => navigate('/logs/add')}><img src={addIcon} alt="" /></Button>}>
+return <Screen title="Logs" back action={
+    <AddButton onClick={() => navigate('/logs/add')}/>}>
     <div className="filter-row">{filters.map(([label, value]) => <button key={label} className={`chip ${exercise === value ? 'selected' : ''}`} onClick={() => selectExercise(value)}>{label}</button>)}</div>
     <p className="caption">showing: {exercise || 'all'}</p>
-    {loading ? <LoadingComponent /> : <><div className="log-list">{dates.items.map((date) => <div className="log-row" key={date}><span>{formatDate(date)}</span><Button variant="dark" onClick={() => navigate(`/logs/detail?${exercise ? `exercise=${encodeURIComponent(exercise)}&` : ''}date=${encodeURIComponent(date)}`)}>open</Button></div>)}</div>
-    {!dates.items.length && <p className="empty">No logged workouts yet.</p>}</>}
-    <div className="bottom-controls"><Button variant="dark" aria-label="Calendar" onClick={() => navigate(`/calendar${exercise ? `?exercise=${encodeURIComponent(exercise)}` : ''}`)}><CalendarDays /></Button><span>{dates.page} / {dates.pageCount}</span><div><Button variant="dark" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft /></Button><Button variant="dark" disabled={page >= dates.pageCount} onClick={() => setPage(page + 1)}><ChevronRight /></Button></div></div>
+    {loading ? 
+    <LoadingComponent /> : 
+      <>
+        <div className="log-list">{dates.items.map((date) => 
+          <div className="log-row" key={date}><span>{formatDate(date)}</span>
+            <Button variant="dark" onClick={() => navigate(`/logs/detail?${exercise ? `exercise=${encodeURIComponent(exercise)}&` : ''}date=${encodeURIComponent(date)}`)}><img src={openIcon} alt="open" />
+            </Button>
+          </div>)}
+        </div>
+        {!dates.items.length && <p className="empty">No logged workouts yet.</p>}
+      </>}
+    <div className="bottom-controls">
+      <Button variant="dark" aria-label="Calendar" onClick={() => navigate(`/calendar${exercise ? `?exercise=${encodeURIComponent(exercise)}` : ''}`)}><CalendarDays /></Button>
+      <span>{dates.page} / {dates.pageCount}</span>
+      <div>
+        <Button variant="dark" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft /></Button>
+        <Button variant="dark" disabled={page >= dates.pageCount} onClick={() => setPage(page + 1)}><ChevronRight /></Button>
+      </div>
+    </div>
   </Screen>
 }

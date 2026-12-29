@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useData } from '../../data/context'
 import type { Conversation } from '../../data/types'
-import { Avatar, Button, Screen } from '../../components/UI'
+import { Avatar, Screen } from '../../components/UI'
 import { LoadingComponent } from '../../components/LoadingComponent'
+import { AddButton } from '../../components/AddButtonComponent'
 
 export function Messages() {
   const { api } = useData()
@@ -24,9 +25,7 @@ export function Messages() {
       title="Messages"
       back
       action={
-        <Button variant="dark" onClick={() => navigate('/explore')}>
-          new
-        </Button>
+        <AddButton variant="dark" onClick={() => navigate('/explore')}/>
       }
     >
       {loading ? (

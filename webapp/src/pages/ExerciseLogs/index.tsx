@@ -5,8 +5,9 @@ import { useData } from '../../data/context'
 import type { LogEntry } from '../../data/types'
 import { Button, formatDate, Screen } from '../../components/UI'
 import { LoadingComponent } from '../../components/LoadingComponent'
-import addIcon from '../../assets/add-icon.svg'
 import trashIcon from '../../assets/trash-icon.svg'
+import editIcon from '../../assets/edit-icon.png'
+import { AddButton } from '../../components/AddButtonComponent'
 
 export function ExerciseLogs() {
   const { api, session, notify } = useData()
@@ -64,7 +65,7 @@ export function ExerciseLogs() {
     title={title}
     back
     action={isOwnPage && date ? <div className="detail-actions">
-      <Button variant="dark" aria-label="New log" onClick={() => navigate(`/logs/add?date=${date}`)}><img src={addIcon} alt="Add" /></Button>
+      <AddButton onClick={() => navigate(`/logs/add?date=${date}`)} />
       <Button variant="red" aria-label={deleting ? 'Deleting day' : 'Delete day'} disabled={deleting} onClick={deleteDate}>{deleting ? 'Deleting...' : <img src={trashIcon} alt="Delete" />}</Button>
     </div> : undefined}
   >
@@ -73,7 +74,7 @@ export function ExerciseLogs() {
         <div className="card-head">
           <b>{log.exerciseName}</b>
           {log.userId === session?.user.id && <div className="card-actions">
-            <Button variant="dark" aria-label={`Edit ${log.exerciseName} log`} onClick={() => navigate(`/logs/add?id=${log.id}&exercise=${encodeURIComponent(log.exerciseName)}&date=${log.dateIso}`)}>EDIT</Button>
+            <Button variant="dark" aria-label={`Edit ${log.exerciseName} log`} onClick={() => navigate(`/logs/add?id=${log.id}&exercise=${encodeURIComponent(log.exerciseName)}&date=${log.dateIso}`)}><img src={editIcon}/></Button>
             <Button variant="red" aria-label={`Delete ${log.exerciseName} log`} disabled={deletingLogId === log.id} onClick={() => deleteLog(log)}>
               {deletingLogId === log.id ? 'Deleting...' : <img src={trashIcon} alt="Delete" />}
             </Button>

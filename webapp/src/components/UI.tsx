@@ -29,11 +29,6 @@ export function Screen({
   const { session } = useData()
 
   const handleBack = () => {
-    const routerHistoryIndex = window.history.state?.idx
-    if (typeof routerHistoryIndex === 'number' && routerHistoryIndex > 0) {
-      navigate(-1)
-      return
-    }
 
     const parentOverrides: Record<string, string> = {
       '/chat': '/messages',
