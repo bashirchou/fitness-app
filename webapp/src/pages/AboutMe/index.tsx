@@ -30,7 +30,7 @@ export function AboutMe() {
                 </div>
                 <img className="profile-photo" src={diamond} alt="Diamond rank" />
                 <div>
-                    I do not lift as heavy as before and do not play as  much video games now.
+                    I do not lift as heavy as before and do not spend as much time on video games anymore.
                     I am more focused on building applications and have regained my enjoyment in that process.
                 </div>
             </article>
